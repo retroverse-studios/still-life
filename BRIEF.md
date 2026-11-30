@@ -2,7 +2,9 @@
 
 A falling block game for the Atari 2600 where the blocks come alive. A piece falls and the player steers it. Once it lands, its cells obey Conway's Game of Life, the rule called B3/S23. Some shapes hold. Some die. Some spread up the well. The folder name and the title are working titles.
 
-**Status, 2026-11-29:** a working cartridge, `build/still-life.bin`, and the Python version it is checked against. Michael played the Python version and said there is a game in it. The win condition is still open. Nobody has played the cartridge by hand yet.
+**Status, 2026-11-30:** version 1.0, release candidate 1, in `downloads/`, with `MANUAL.md`, and published at https://github.com/retroverse-studios/still-life. The two-player duel is playable in Python and planned for the cartridge (`docs/two-player-plan.md`).
+
+**Earlier status, 2026-11-29:** a working cartridge, `build/still-life.bin`, and the Python version it is checked against. Michael played the Python version and said there is a game in it. The win condition is still open. Nobody has played the cartridge by hand yet.
 
 A plain falling block game at a finer picture was weighed and turned down. Fightris already does that well on the 2600, with two wells and garbage rows, and a remake of an existing game is not the aim.
 
@@ -70,7 +72,7 @@ What it does not have yet:
 
 - A win condition, or anything more than a score.
 - Sound beyond six effects: a turn, a landing, a generation, a name, the end, and a rising tune on the second channel when the level goes up. The Python version has no sound.
-- A manual or a box. The landing page (`index.html`) and its browser player (`play/`) were added on 2026-11-30, for still-life.retroverse.studio. Not yet pushed to GitHub.
+- A box. The manual, `MANUAL.md`, was written on 2026-11-30 for version 1.0, release candidate 1, the build frozen before the two-player work. The landing page (`index.html`) and its browser player (`play/`) were added on 2026-11-30, for still-life.retroverse.studio. Not yet pushed to GitHub.
 - A trial on a real console or in Stella by hand.
 
 ## Rules the Python version settled

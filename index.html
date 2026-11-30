@@ -64,6 +64,10 @@ section p + p{margin-top:.8rem}
 .pitch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
 .pitch-grid p{max-width:none;margin:0}
 .pitch-grid b{color:var(--cell);font-weight:normal;display:block;font-size:1.5rem;margin-bottom:.3rem}
+.two-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:2rem;align-items:center}
+.two-grid b{color:var(--cell);font-weight:normal;font-size:1.5rem}
+.keyart{display:block;width:100%;height:auto;border:1px solid var(--line);image-rendering:pixelated}
+.smallprint{color:var(--dim);font-size:1.1rem;margin-top:1rem}
 
 .player{width:100%;height:min(82vh,780px);border:1px solid var(--line);background:#000;display:block}
 .player-note{color:var(--dim);font-size:1.15rem;margin-top:.7rem}
@@ -111,7 +115,7 @@ section p + p{margin-top:.8rem}
 
 @media (max-width:820px){
   .hero-grid{grid-template-columns:1fr}
-  .pitch-grid,.thanks{grid-template-columns:1fr}
+  .pitch-grid,.thanks,.two-grid{grid-template-columns:1fr}
   .tv{max-width:28rem;margin:0 auto;transform:none}
   h1{font-size:1.9rem}
   .nav-links a{margin-left:.9rem}
@@ -128,7 +132,9 @@ section p + p{margin-top:.8rem}
       <a href="#play">Play</a>
       <a href="#screens">Screens</a>
       <a href="#rule">The rule</a>
+      <a href="#two">Two players</a>
       <a href="#download">Download</a>
+      <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md">Manual</a>
       <a href="https://github.com/retroverse-studios/still-life">GitHub</a>
     </div>
   </div>
@@ -151,9 +157,10 @@ section p + p{margin-top:.8rem}
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/still-life.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/still-life-v1.0-rc1.bin" download>&#9660; Download the ROM</a>
       </div>
       <p class="facts">
+        <span>Version 1.0, release candidate 1</span>
         <span>32K cartridge, type 3E</span>
         <span>NTSC</span>
         <span>1 player</span>
@@ -190,7 +197,7 @@ section p + p{margin-top:.8rem}
     <iframe class="player" src="play/" title="Still Life in an Atari 2600 emulator" allow="fullscreen; gamepad"></iframe>
     <p class="player-note">
       Press POWER ON, then click the picture. Arrows move the piece, Space turns it, up drops it and down hurries it.
-      On the title, up and down choose a line and left and right change it. The emulator is
+      On the title, up and down choose a line and left and right change it. The <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md">manual</a> has every control. The emulator is
       <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner.
     </p>
   </div>
@@ -303,11 +310,26 @@ section p + p{margin-top:.8rem}
   </div>
 </section>
 
+<section id="two">
+  <div class="container">
+    <h2>TWO PLAYERS: COMING SOON</h2>
+    <div class="two-grid">
+      <img class="keyart" src="docs/img/duel-mock.png" width="640" height="424" alt="A mock-up of two wells side by side, each with its own garden, a score under each, and GLIDER! under the right-hand well" loading="lazy">
+      <div>
+        <p><b>Two wells. Two joysticks. One clock.</b></p>
+        <p>Every point you score fills a meter under your well. Fill it and a glider lands in the top of your rival's well and heads straight for their garden. Every third time, they get the R-pentomino as their next piece instead. First to the top loses.</p>
+        <p class="smallprint">A mock-up, drawn with the cartridge's own cells and letters. The duel is playable now in the Python version in the source, and the cartridge version is being built.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="download">
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/still-life.bin" download><b>&#9660; Still Life, the ROM</b><span>32K, cartridge type 3E. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="downloads/still-life-v1.0-rc1.bin" download><b>&#9660; Still Life, the ROM</b><span>Version 1.0, release candidate 1. 32K, cartridge type 3E. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md"><b>The manual</b><span>Every control, how to read the screen, the levels and colours, the pieces, the thirteen named shapes, the three rules, and things to try.</span></a>
       <a href="https://github.com/retroverse-studios/still-life/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the tools that check it, the Python version and the documents. MIT licence.</span></a>
       <a href="https://github.com/retroverse-studios/still-life/tree/main/sims"><b>The Python version</b><span>The rule book, playable in a window. It needs only Python and the Tk that comes with it: <code>python3 sims/play.py</code>.</span></a>
       <a href="https://b3s23.retroverse.studio"><b>B3/S23</b><span>Our other Life cartridge, for the 2600. Life with no blocks: draw a pattern and watch it run, or fight a duel in red and blue.</span></a>

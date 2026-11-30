@@ -2,7 +2,7 @@
 
 A falling block game for the Atari 2600 where every piece that lands comes alive and obeys Conway's Game of Life, the rule called B3/S23. Shapes that hold still score on every landing. A live cell in the top row ends the game.
 
-Play it in the browser at <https://still-life.retroverse.studio>.
+Play it in the browser at <https://still-life.retroverse.studio>. The manual is [MANUAL.md](MANUAL.md). Version 1.0, release candidate 1.
 
 ![The title](docs/img/title.png) ![A game](docs/img/conway.png)
 
@@ -17,7 +17,7 @@ make test       every check
 make play       the Python version, in a window
 make duel       the two-player duel, Python only so far (ARGS="--cpu" to play the computer)
 make shots      the landing page's screenshots, played from the cartridge
-make release    copy the ROM to downloads/ for the web player
+make release    copy the ROM to downloads/still-life-vVERSION.bin for the page and web player
 ```
 
 | Control | What it does |

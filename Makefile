@@ -3,6 +3,7 @@
 # The framework is the lab kit, copied into kit/: see kit/KIT.md.
 
 NAME     := still-life
+VERSION  := 1.0-rc1
 KIT      := kit
 ROM      := build/$(NAME).bin
 GEN      := build/gen
@@ -42,9 +43,10 @@ test: $(ROM)
 shots: $(ROM)
 	$(PY) tools/shots.py
 
+# The ROM the web player and the page use: downloads/still-life-vVERSION.bin
 release: $(ROM)
 	@mkdir -p downloads
-	cp $(ROM) downloads/$(NAME).bin
+	cp $(ROM) downloads/$(NAME)-v$(VERSION).bin
 
 # Frame by frame in the 6507 model, with the longest time of each routine:
 #   make profile ARGS="--frames 900 fire@20 up@120"
