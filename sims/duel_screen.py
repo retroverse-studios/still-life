@@ -8,7 +8,7 @@ from still_life_model import PIECES
 from still_life_screen import SOLID, RING, CHECK, TO_COME, SW, SH, _blank, _dot, _text
 
 CELL = 4
-WELLS = (3, 54)              # the dot column of each well's first cell
+WELLS = (4, 52)              # each well's first cell: bytes 0-5 and 6-11 of the picture, walls included
 WELL_Y = 2
 LINE1, LINE2 = 69, 75
 

@@ -115,6 +115,26 @@ This says less than hoped. The computer player is poor at the clock: it tops out
 
 So the next step is people playing it, not more experiments.
 
+## Building it on the cartridge
+
+Decided 2026-11-30, when Michael asked to build it.
+
+- **Two joysticks.** The duel room reads the second stick itself (the low four bits of SWCHA, fire on INPT5), so the shared kit does not change. Paddles are left out: they are read by timing them line by line, there is no time spare in the picture or around it, a paddle has one button where the game needs two, and the 6507 model the tests use does not simulate them.
+- **Each well is exactly six picture bytes.** With its walls, the left well is bytes 0 to 5 and the right well bytes 6 to 11, laid out alike inside. One drawing routine serves both, given a starting byte. The Python duel was moved to match: first cells at dots 4 and 52.
+- **One player's state in zero page at a time.** Zero page has no room for two. Each player's state (the well's 32 bytes of rows, the piece, the score, the meter, the engine's place in its work, about 75 bytes) lives in its own bank of cartridge RAM between turns, bank 1 for the left and bank 2 for the right, beside that well's engine planes. The first spell of each frame serves the left player and the second the right: copy in, move the piece, run the engine, draw, copy out. The fixed slice's RAM routines take the bank from a variable instead of the constant RAM_WELL. The one-player game sets it to 1 and is otherwise untouched.
+- **The same code, assembled twice.** A tool copies the room code with the duel's sizes (10 by 16) and every global label given a prefix, into empty slices. One source for both games, and nothing slower in the one-player game. dasm cannot include the same file twice without it.
+- **A slower clock.** Measured 2026-11-30: one generation and its shapes take the engine 16 frames (median) and up to 37 in the one-player game. In the duel each player gets half the time and has a well three quarters the size, so about 1.5 times as long. The duel's clock will run a generation no faster than every 40 frames, where the one-player game goes down to 20. The Python duel takes the same speeds.
+- **Held to the rule book as before.** The Python duel becomes frame exact to this design (which spell each player moves in, how long the engine takes), and the cartridge is compared with it after every frame.
+
+The risk is time. Copying a player in and out is about 1,400 cycles a spell, some 22 of the 55 timer ticks a spell has. If that is too much, the well's rows stay in RAM and are read through the fixed slice, as the engine's planes are.
+
+Stages:
+
+1. The title gets PLAYERS 1 or 2. The duel room draws both wells, and both sticks move, turn and drop their pieces, with Life off. The picture is checked against the Python duel.
+2. Both players' state swapped through zero page, and both engines running. Frame by frame against the Python duel.
+3. The meter, gliders, the R-pentomino, the winner, the colour and the sounds.
+4. The web player's keys for the second stick, and the landing page.
+
 ## Order of work
 
 1. **Python first, as before.** Built: see above. A duel in `sims/`: two games side by side on one clock, the gliders, two players on one keyboard (WASD and the arrows). Play it. Then run the careful player against itself with different meter sizes, to see whether attacks decide games or just annoy.

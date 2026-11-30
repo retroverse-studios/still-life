@@ -15,7 +15,7 @@ from still_life_model import PIECES, _cells
 
 W, H = 10, 16                       # each well, in cells
 CELL = 4
-WELLS = (3, 54)                     # the first cell's dot column in each well
+WELLS = (4, 52)                     # the first cell's dot column in each well: bytes 0-5 and 6-11
 WELL_Y = 2
 
 
@@ -68,12 +68,12 @@ def mock():
     p2 = pond | boat | glider | at(_cells("##", "##"), 8, 14)
     well(pic, WELLS[1], p2, pond | boat | at(_cells("##", "##"), 8, 14), at(PIECES["T"][0], 4, 6))
     # The words: a score each, the last name or what is on its way, the next piece small.
-    _text(pic, 1, 69, "000124")
-    _text(pic, 1, 75, "BEEHIVE")
-    small_piece(pic, 36, 69, "S")
-    _text(pic, 52, 69, "000210")
-    _text(pic, 52, 75, "GLIDER!")
-    small_piece(pic, 87, 69, "I")
+    _text(pic, 2, 69, "000124")
+    _text(pic, 2, 75, "BEEHIVE")
+    small_piece(pic, 37, 69, "S")
+    _text(pic, 50, 69, "000210")
+    _text(pic, 50, 75, "GLIDER!")
+    small_piece(pic, 85, 69, "I")
     return pic
 
 
