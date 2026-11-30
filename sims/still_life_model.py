@@ -23,6 +23,8 @@ REPEAT_DELAY, REPEAT_EVERY = 12, 4                      # left and right, held
 # The cartridge works the well out in that time.
 SETTLE = {"clock": 30, "land": 45}
 LAND_AT = 30             # land mode: Life moves when this many frames are left
+SPEEDS = dict(fall=FALL, gen=GEN, soft=SOFT_FRAMES, settle=SETTLE, repeat_delay=REPEAT_DELAY,
+              repeat_every=REPEAT_EVERY)    # the one-player game's, in frames
 
 MODES = ("clock", "land")
 
@@ -198,9 +200,12 @@ NAMES = {canonical(cells): name for name, cells in SHAPES}
 class Game:
     """One game. Call frame() sixty times a second with what the stick is doing."""
 
-    def __init__(self, seed=1, mode="clock", rule="CONWAY", held=(), w=W, h=H):
+    def __init__(self, seed=1, mode="clock", rule="CONWAY", held=(), w=W, h=H, speeds=None):
         assert mode in MODES and rule in RULES
         self.w, self.h = w, h       # the well; the cartridge's one-player well is W by H
+        sp = dict(SPEEDS, **(speeds or {}))   # frames, or the duel's ticks: see SPEEDS
+        self.fall, self.gen, self.soft = sp["fall"], sp["gen"], sp["soft"]
+        self.settle_for, self.rep_delay, self.rep_every = sp["settle"], sp["repeat_delay"], sp["repeat_every"]
         self.seed = seed
         self.mode = mode
         self.rule = rule
@@ -292,7 +297,7 @@ class Game:
         self.cells |= self.piece_cells()
         self.piece = None
         self.pieces = (self.pieces + 1) % 1000
-        self.settle = SETTLE[self.mode]
+        self.settle = self.settle_for[self.mode]
         self.landed += 1
 
     def _life(self):
@@ -342,9 +347,9 @@ class Game:
         for name, down, dx in (("left", left, -1), ("right", right, 1)):
             if down:
                 t = self._held[name]
-                if t == 0 or t == REPEAT_DELAY:
+                if t == 0 or t == self.rep_delay:
                     self._move(dx)
-                self._held[name] = t + 1 if t + 1 < REPEAT_DELAY + REPEAT_EVERY else REPEAT_DELAY
+                self._held[name] = t + 1 if t + 1 < self.rep_delay + self.rep_every else self.rep_delay
             else:
                 self._held[name] = 0
         if rotate and not self._was["rotate"]:
@@ -360,14 +365,14 @@ class Game:
 
         if self.mode == "clock":
             self._gen += 1
-            if self._gen >= GEN[self.level]:
+            if self._gen >= self.gen[self.level]:
                 self._gen = 0
                 self._generation()
                 if self.over or self.piece is None:
                     return
 
         self._fall += 1
-        wait = SOFT_FRAMES if soft else FALL[self.level]
+        wait = self.soft if soft else self.fall[self.level]
         if self._fall >= wait:
             self._fall = 0
             if self._fits(self.rot, self.px, self.py + 1):

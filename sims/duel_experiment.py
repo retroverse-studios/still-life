@@ -20,7 +20,7 @@ def duel(seed, points, quick=4, slow=9, limit=FPS * 300):
     players = [Careful(quick), Careful(slow)] if seed % 2 else [Careful(slow), Careful(quick)]
     quick_side = 0 if seed % 2 else 1
     while not d.over and d.frames < limit:
-        d.frame(players[0].push(d.games[0]), players[1].push(d.games[1]))
+        d.frame(players[0].push, players[1].push)
     loser = None if d.winner in (None, "draw") else 1 - d.winner
     soon = loser is not None and any(d.frames - f <= 10 * FPS for f, _ in d.landed[loser])
     return d.frames, sum(len(x) for x in d.landed), d.winner == quick_side, soon, d.winner

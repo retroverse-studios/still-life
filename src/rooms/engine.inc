@@ -159,7 +159,7 @@ EStep   ldy JROW
         sta S2
         sta S1
         sta CP
-        ldx #13                 ; columns 0 to 11, and one beyond for the last
+        ldx #WW+1               ; every column, and one beyond for the last
 .col    ldy #0
         lsr AH
         ror AL
@@ -201,7 +201,7 @@ EStep   ldy JROW
         sta CP
         dex
         bne .col
-        ldx #4                  ; column 0 is four bits up
+        ldx #16-WW              ; column 0 is this many bits up
 .sh     lsr OH
         ror OL
         dex
@@ -309,7 +309,7 @@ EDilate lda TL
         lda D1
         ora D2
         ora TH
-        and #$0F
+        and #WMASK
         sta TH
         rts
 

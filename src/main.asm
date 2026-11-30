@@ -13,10 +13,23 @@ SL_PLAY         = 3             ; the game, room 1
 SL_ENGINE       = 4             ; Life, the shapes that hold, and their names
 SL_DRAW         = 5             ; the well, the next piece and the words
 SL_MENU         = SL_TITLE      ; the kit's name for room 0's slice
+SL_DPLAY        = 6             ; the duel: the game, room 2 (made by tools/make_duel.py)
+SL_DENGINE      = 7             ; its Life
+SL_DDRAW        = 8             ; its drawing
 
         include "kit_defs.inc"
 
 ROOM_PLAY       = 1
+ROOM_DUEL       = 2
+
+; The duel's wells, and where each player's game waits while the other plays:
+; in its own RAM bank (1 the left well, 2 the right), after the planes.
+D_WH            = 16
+D_WW            = 10
+D_WMASK         = $03
+D_WELL_Y        = 2
+CTX_AT          = $300          ; a player's game in its bank: LFSR to SFXT
+DUEL_TURN       = 6             ; frames in a round of turns: in, play, play, for each player
 
 ; The well's planes, in RAM bank 1: 18 rows of two bytes each. Columns 0 to 7
 ; are bits 0 to 7 of the first byte, columns 8 to 11 bits 0 to 3 of the second.
@@ -60,6 +73,17 @@ G_FRESH         = $04           ; the first drawing: walls and floor too
 G_TICK          = $08           ; this frame moves the game: the second half is owed
 
 WH              = 18            ; rows in the well
+WW              = 12            ; columns in the well
+WMASK           = $0F           ; the columns' bits in the second byte of a row
+WELL_Y          = 4             ; the well's top dot in the picture
+DUEL            = 0             ; this code is the one-player game (tools/make_duel.py makes the duel's copy)
+
+; Four bytes the kit keeps for its multiply's table pointers, which Still
+; Life never uses: the high bytes, set once at power on and never read again.
+WBANK           = pSL+1         ; the RAM bank of the well in play: 1, or 2 for the duel's right well
+GPLAY           = pSH+1         ; players: 0 one, 1 two. Kept from room to room
+DSTATE0         = pDL+1         ; the duel: what each well wants of the colour
+DSTATE1         = pDH+1
 NOPIECE         = $FF
 OVER_GUARD      = 60            ; frames after the end before fire plays again
 
@@ -109,9 +133,25 @@ ZPEND   = PLAYZP_END            ; for the tests' stack check
         include "rooms/draw.inc"
         ECHO "slice 5, drawing:", [$F800 - *]d, "bytes free"
 
-; The empty slices, up to the fixed one.
-        org 6 * $800
+; The duel: the same three slices again, for two wells of 10 by 16.
+        org SL_DPLAY * $800
         rorg $F000
-        ds (SLICES - 7) * $800, $FF
+        include "duel_play.inc"
+        ECHO "slice 6, duel game:", [$F800 - *]d, "bytes free"
+
+        org SL_DENGINE * $800
+        rorg $F000
+        include "duel_engine.inc"
+        ECHO "slice 7, duel engine:", [$F800 - *]d, "bytes free"
+
+        org SL_DDRAW * $800
+        rorg $F000
+        include "duel_draw.inc"
+        ECHO "slice 8, duel drawing:", [$F800 - *]d, "bytes free"
+
+; The empty slices, up to the fixed one.
+        org 9 * $800
+        rorg $F000
+        ds (SLICES - 10) * $800, $FF
 
         include "kit_fixed.inc"

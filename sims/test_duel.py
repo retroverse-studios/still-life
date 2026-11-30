@@ -9,7 +9,7 @@ def play(seed, frames=3000, points=40):
     d = Duel(seed, glider_points=points)
     a, b = Careful(4), Careful(9)
     while not d.over and d.frames < frames:
-        d.frame(a.push(d.games[0]), b.push(d.games[1]))
+        d.frame(a.push, b.push)
     return d.frames, d.winner, [g.score for g in d.games], [frozenset(g.cells) for g in d.games], d.landed
 
 
@@ -30,7 +30,7 @@ def test_points_send_a_glider_away_from_the_crowd():
     rival.cells = {(8, 15), (9, 15), (8, 14), (9, 14)}       # a block on the right
     rival.piece = None                                       # nothing falling in the way
     d.games[0].score += 40
-    d.frame()
+    d.tick(0)
     glider = {(x, y + 1) for x, y in DOWN_RIGHT}             # top left, heading down and right
     assert glider <= rival.cells, sorted(rival.cells)
     assert d.warning[1] == "GLIDER!" and d.meter[0] == 0 and d.sent[0] == 1
@@ -65,19 +65,19 @@ def test_every_third_attack_is_the_r():
         g.piece = None
     for _ in range(3):
         d.games[0].score += 40
-        d.frame()
+        d.tick(0)
     assert d.sent[0] == 3 and d.games[1].next == "R" and d.warning[1] == "R NEXT!"
 
 
 def test_the_first_to_top_out_loses():
     d = Duel(3)
     d.games[0].over = True
-    d.frame()
+    d.tick(0)
     assert d.winner == 1 and d.colour() == OVER_COLOUR
     d = Duel(3)
     d.games[0].score, d.games[1].score = 10, 20
     d.games[0].over = d.games[1].over = True
-    d.frame()
+    d.tick(0)
     assert d.winner == 1
 
 

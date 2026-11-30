@@ -14,6 +14,20 @@ NUDGE   = pDL
 ; ---------------------------------------------------------------- start
         SUBROUTINE
 PlayInit
+        IF DUEL
+        lda #1                  ; the left well now; the right in the first spell of play,
+        sta WBANK               ; as both will not fit in one
+        jsr PlayStart
+        lda #$FF
+        sta DSTATE1
+        lda #DUEL_TURN-1        ; so the first turn is the left player's
+        sta DSTATE0
+        rts
+        ELSE
+        lda #RAM_WELL
+        sta WBANK
+        ENDIF
+PlayStart
         ldx #TXT+5-LL
         lda #0
 .z      sta LL,x
@@ -52,7 +66,7 @@ PlayInit
         sta DIRTY
         sta DIRTY+1
         sta TDIRTY
-        lda #$03
+        lda #[1 << [WH-16]] - 1  ; rows 16 and 17, when the well has them
         sta DIRTY+2
         lda #$7F                ; every word, the next piece and the bar
         sta TDIRTY+1
@@ -106,17 +120,58 @@ PlayRandom
 ; so neither waits long.
         SUBROUTINE
 PlayWork
+        IF DUEL
+; Turns: a frame to put one player's game in zero page, then two frames of
+; play, then the same for the other. DSTATE0 counts the frames of a round:
+; 0 the left comes in, 1 and 2 the left plays, 3 the right comes in, 4 and 5.
         cmp #0
-        bne .second
+        bne PlaySpell1
+        bit DSTATE1             ; the right well not started yet?
+        bpl .turn
+        jsr DuelSave            ; the left to its bank
+        lda #1                  ; and the right: the same game
+        sta GKEEP
+        lda #2
+        sta WBANK
+        jsr PlayStart
+        lda #0
+        sta DSTATE1
+        rts
+.turn   ldx DSTATE0
+        inx
+        cpx #DUEL_TURN
+        bcc .ph
+        ldx #0
+.ph     stx DSTATE0
+        txa
+        beq .left
+        cmp #DUEL_TURN/2
+        beq .right
+        jsr DuelInput           ; a frame of play
+        jmp PlaySpell0
+.left   lda #1
+        bne .swap
+.right  lda #2
+.swap   pha                     ; the player who played goes back to their bank,
+        jsr DuelSave
+        pla
+        jsr DuelLoad            ; and the next comes out of theirs. No play this frame
+        jmp PlayDrawWork
+        ENDIF
+        cmp #0
+        bne PlaySpell1
+PlaySpell0
         jsr PlayColour
         jsr PlayFrame
+PlayDrawWork
         ldx #SL_DRAW
         ldy #0
         jsr SliceCall
         ldx #SL_ENGINE
         jsr SliceCall
         jmp .text
-.second lda FLAGS               ; the second half of this frame's tick
+PlaySpell1
+        lda FLAGS               ; the second half of this frame's tick
         and #G_TICK
         beq .engine
         eor FLAGS
@@ -130,6 +185,29 @@ PlayWork
 .text   ldx #SL_DRAW
         ldy #1
         jmp SliceCall
+
+        IF DUEL
+; The right player's frame: their stick and fire button in place of the left's.
+        SUBROUTINE
+DuelInput
+        lda WBANK               ; the right well is bank 2
+        lsr
+        bcs .x
+        lda SWCHA               ; the right stick: the low four bits, 0 = pushed
+        eor #$FF
+        asl
+        asl
+        asl
+        asl
+        sta joy
+        lda btn
+        and #$7F
+        bit INPT5               ; the right fire button: bit 7 0 = pressed
+        bmi .nf
+        ora #$80
+.nf     sta btn
+.x      rts
+        ENDIF
 
 ; The picture's colour, set before the picture is drawn: grey when the game
 ; is over; white every other 4 frames of the settle after a landing that
@@ -484,7 +562,7 @@ PlayFits
 .c      lda PieceCol,x
         clc
         adc TX
-        cmp #12
+        cmp #WW
         bcs .no
         tay
         lda PieceRow,x
@@ -728,7 +806,7 @@ PlaySpawn
         sta FALLT
         sta TY
         ldx PIECE
-        lda #12
+        lda #WW
         sec
         sbc PieceWidth,x
         lsr

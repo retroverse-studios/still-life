@@ -9,6 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sims"))
 import still_life_model as m  # noqa: E402
+import duel_model as d  # noqa: E402
 
 
 def row(label, values, per=12):
@@ -46,14 +47,15 @@ def pieces():
 HEAD = "; Made by tools/make_tables.py from sims/still_life_model.py. Do not edit."
 
 
-def play():
+def play(sp=None):
+    sp = sp or m.SPEEDS
     rots, first, count, width = pieces()
     lines = [HEAD,
-             "REPEAT_DELAY = %d" % m.REPEAT_DELAY,
-             "REPEAT_EVERY = %d" % m.REPEAT_EVERY,
-             "SOFT_FRAMES  = %d" % m.SOFT_FRAMES,
-             "SETTLE_CLOCK = %d" % m.SETTLE["clock"],
-             "SETTLE_LAND  = %d" % m.SETTLE["land"],
+             "REPEAT_DELAY = %d" % sp["repeat_delay"],
+             "REPEAT_EVERY = %d" % sp["repeat_every"],
+             "SOFT_FRAMES  = %d" % sp["soft"],
+             "SETTLE_CLOCK = %d" % sp["settle"]["clock"],
+             "SETTLE_LAND  = %d" % sp["settle"]["land"],
              "LAND_AT      = %d" % m.LAND_AT,
              "LEVELS       = %d" % m.LEVELS,
              "DANGER_COL   = $%02X" % m.DANGER_COLOUR,
@@ -71,8 +73,8 @@ def play():
              row("PieceCount", count),
              row("PieceWidth", width),
              row("PieceTab", [m.PIECE_ORDER.index(p) for p in m.PIECE_TABLE], 16),
-             row("FallTab", m.FALL),
-             row("GenTab", m.GEN)]
+             row("FallTab", sp["fall"]),
+             row("GenTab", sp["gen"])]
     return "\n".join(lines) + "\n"
 
 
@@ -130,6 +132,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "play_tables.inc"), "w") as f:
         f.write(play())
+    with open(os.path.join(out, "duel_play_tables.inc"), "w") as f:     # the duel's speeds, in ticks
+        f.write(play(d.DUEL_SPEEDS))
     with open(os.path.join(out, "draw_tables.inc"), "w") as f:
         f.write(draw())
     with open(os.path.join(out, "engine_tables.inc"), "w") as f:

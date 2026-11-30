@@ -11,9 +11,17 @@ The numbers here are a first guess, for playing and for duel_experiment.py
 to test. Nothing on the cartridge follows this yet.
 """
 from still_life_model import (Game, PIECES, LEVELS, LEVEL_COLOUR, FLASH_COLOUR, DANGER_COLOUR,
-                              OVER_COLOUR, DANGER_ROWS, step, still_lifes, _cells)
+                              OVER_COLOUR, DANGER_ROWS, FALL, step, still_lifes, _cells)
 
 W2, H2 = 10, 16              # each well
+# The cartridge takes turns: a frame to bring one player's game in, two frames
+# of play, then the other's (TURN). So each game moves twenty times a second,
+# and a duel game counts in ticks of three frames. These keep the pieces'
+# speed as in the game alone, and give Life the time the cartridge needs.
+TURN = ("in", 0, 0, "in", 1, 1)          # the six frames of a round: who plays, if anyone
+DUEL_SPEEDS = dict(fall=[max(3, f // 3) for f in FALL],
+                   gen=[max(16, 24 - n) for n in range(LEVELS)],
+                   soft=1, settle={"clock": 20, "land": 20}, repeat_delay=4, repeat_every=1)
 GLIDER_POINTS = 40           # points that fill the meter once
 R_EVERY = 3                  # every third attack is an R-pentomino as the rival's next piece
 GLIDER_ROW = 1               # the top of the glider's three rows. Row 0 would end the game
@@ -23,13 +31,15 @@ DOWN_LEFT = _cells(".#.", "#..", "###")
 
 
 class Duel:
-    """Call frame() sixty times a second with what each stick is doing."""
+    """Call frame() sixty times a second with what each stick is doing. As on
+    the cartridge, the players take turns (TURN). tick() moves one player's
+    game, for the tests, which follow the cartridge's own frames."""
 
     def __init__(self, seed=1, rule="CONWAY", glider_points=GLIDER_POINTS, r_every=R_EVERY,
-                 glider_row=GLIDER_ROW):
-        self.seed, self.rule = seed, rule
+                 glider_row=GLIDER_ROW, ends=True):
+        self.seed, self.rule, self.ends = seed, rule, ends
         self.glider_points, self.r_every, self.glider_row = glider_points, r_every, glider_row
-        self.games = [Game(seed, "clock", rule, w=W2, h=H2) for _ in range(2)]
+        self.games = [Game(seed, "clock", rule, w=W2, h=H2, speeds=DUEL_SPEEDS) for _ in range(2)]
         self.meter = [0, 0]              # points towards the next attack
         self.sent = [0, 0]               # attacks each player has sent
         self.pending = [[], []]          # attacks waiting to land in each well
@@ -45,11 +55,21 @@ class Duel:
         return self.winner is not None
 
     def frame(self, p1=None, p2=None):
+        """One frame. p1 and p2 are what each stick is doing, or a function of
+        the player's game that says, called only for the player who moves."""
+        i = TURN[self.frames % len(TURN)]
+        self.frames += 1
+        if i == "in":
+            return
+        push = (p1, p2)[i]
+        if callable(push):
+            push = push(self.games[i])
+        self.tick(i, push)
+
+    def tick(self, i, push=None):
         if self.over:
             return
-        self.frames += 1
-        for g, push in zip(self.games, (p1 or {}, p2 or {})):
-            g.frame(**push)
+        self.games[i].frame(**(push or {}))
         for i, g in enumerate(self.games):
             self.meter[i] += g.score - self._score[i]
             self._score[i] = g.score
@@ -65,6 +85,8 @@ class Duel:
                 if not self.warn[i]:
                     self.warning[i] = ""
         a, b = (g.over for g in self.games)
+        if not self.ends:
+            return
         if a and b:
             sa, sb = (g.score for g in self.games)
             self.winner = 0 if sa > sb else 1 if sb > sa else "draw"

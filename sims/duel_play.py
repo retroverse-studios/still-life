@@ -99,7 +99,7 @@ class App:
         while self.owed >= 1:
             self.owed -= 1
             if not self.paused:
-                right = self.computer.push(self.duel.games[1]) if self.computer else self.stick(1)
+                right = self.computer.push if self.computer else self.stick(1)
                 self.duel.frame(self.stick(0), right)
             if self.frames_left is not None:
                 self.frames_left -= 1

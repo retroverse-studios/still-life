@@ -11,11 +11,16 @@ TitleInit
         sta TREP
         sta GKEEP
         lda TCUR                ; (whatever the variables held: keep it in range)
-        cmp #3
+        cmp #4
         bcc .ok
         lda #0
         sta TCUR
-.ok     lda #7
+.ok     lda GPLAY               ; (at power on this byte holds the kit's table page)
+        cmp #2
+        bcc .p
+        lda #0
+        sta GPLAY
+.p      lda #$0F
         sta TLINES
         rts
 
@@ -60,7 +65,10 @@ TitleInput
         and #$81                ; fire or RESET
         beq .stay
         lda #ROOM_PLAY
-        sta nextroom
+        ldx GPLAY
+        beq .one
+        lda #ROOM_DUEL
+.one    sta nextroom
         rts
 .stay   lda joyNew
         and #$10                ; up
@@ -68,7 +76,7 @@ TitleInput
         jsr TitleMark
         dec TCUR
         bpl .mu
-        lda #2
+        lda #3
         sta TCUR
 .mu     jsr TitleMark
 .nu     lda joyNew
@@ -77,7 +85,7 @@ TitleInput
         jsr TitleMark
         inc TCUR
         lda TCUR
-        cmp #3
+        cmp #4
         bcc .md
         lda #0
         sta TCUR
@@ -107,6 +115,8 @@ TitleInput
         beq .mode
         dex
         beq .ruleL
+        dex
+        bne .players
         sed                     ; the game number, down
         sec
         lda GNUM
@@ -125,6 +135,8 @@ TitleInput
         beq .mode
         dex
         beq .ruleR
+        dex
+        bne .players
         sed                     ; the game number, up
         clc
         lda GNUM
@@ -139,9 +151,21 @@ TitleInput
         lda #0
         sta GNUM+1
         rts
-.mode   lda GMODE
+.mode   lda GPLAY               ; two players: always the clock
+        bne .no
+        lda GMODE
         eor #1
         sta GMODE
+        rts
+.players lda GPLAY
+        eor #1
+        sta GPLAY
+        beq .no
+        lda #0                  ; the duel runs on the clock
+        sta GMODE
+        lda TLINES
+        ora #1
+        sta TLINES
         rts
 .ruleL  dec GRULE
         bpl .no
@@ -196,6 +220,8 @@ TitleLine
         beq .mode
         dex
         beq .rule
+        dex
+        bne .players
         lda GNUM                ; the game number, or ANY
         ora GNUM+1
         bne .num
@@ -236,6 +262,11 @@ TitleLine
         sta tptr
         lda #>TModes
         bne .str
+.players ldx GPLAY
+        lda TPlayLo,x
+        sta tptr
+        lda #>TPlayers
+        bne .str
 .rule   ldx GRULE
         lda TRuleLo,x
         sta tptr
@@ -246,8 +277,8 @@ TitleLine
         jmp DrawStr
 
         ALIGN 256               ; the strings below stay inside one page
-TBit    .byte 1, 2, 4
-TRow    .byte 35, 41, 47
+TBit    .byte 1, 2, 4, 8
+TRow    .byte 32, 38, 44, 50
 TCursor .byte "> "
 TBlank  .byte "  "
 TAny    .byte "ANY   "
@@ -255,12 +286,20 @@ TAny    .byte "ANY   "
 TLabels .byte "LIFE    "
         .byte "RULE    "
         .byte "GAME    "
-TLabelLo .byte <TLabels, <(TLabels+8), <(TLabels+16)
+        .byte "PLAYERS "
+TLabelLo .byte <TLabels, <(TLabels+8), <(TLabels+16), <(TLabels+24)
+TPlayers .byte "1     "
+        .byte "2     "
+TPlayLo .byte <TPlayers, <(TPlayers+6)
 TModes  .byte "CLOCK "
         .byte "LAND  "
 TModeLo .byte <TModes, <(TModes+6)
-        IF >TLabels != >(TLabels+23)
+        IF >TLabels != >(TLabels+31)
             ECHO "the title's labels cross a page"
+            ERR
+        ENDIF
+        IF >TPlayers != >(TPlayers+11)
+            ECHO "the title's player counts cross a page"
             ERR
         ENDIF
         IF >TRuleStrs != >(TRuleStrs+17)

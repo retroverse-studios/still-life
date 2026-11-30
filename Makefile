@@ -11,7 +11,8 @@ DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines
 PY       := PYTHONDONTWRITEBYTECODE=1 python3
 SRC      := $(wildcard src/*.asm src/*.inc src/rooms/*.inc $(KIT)/src/*.inc)
 KITGEN   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/squares.inc
-OURGEN   := $(GEN)/play_tables.inc $(GEN)/engine_tables.inc $(GEN)/title_tables.inc $(GEN)/draw_tables.inc
+OURGEN   := $(GEN)/play_tables.inc $(GEN)/engine_tables.inc $(GEN)/title_tables.inc $(GEN)/draw_tables.inc $(GEN)/duel_play_tables.inc
+DUELGEN  := $(GEN)/duel_play.inc $(GEN)/duel_engine.inc $(GEN)/duel_draw.inc
 
 all: $(ROM)
 
@@ -24,12 +25,16 @@ $(GEN)/dither.inc: $(KIT)/tools/make_dither.py
 $(GEN)/squares.inc: $(KIT)/tools/make_squares.py
 	@mkdir -p $(GEN)
 	$(PY) $(KIT)/tools/make_squares.py $@
-$(OURGEN) &: tools/make_tables.py sims/still_life_model.py
+$(OURGEN) &: tools/make_tables.py sims/still_life_model.py sims/duel_model.py
 	@mkdir -p $(GEN)
 	$(PY) tools/make_tables.py $(GEN)
 
+# The duel's copy of the room code: the same source, for two wells of 10 by 16.
+$(DUELGEN): tools/make_duel.py src/rooms/play.inc src/rooms/engine.inc src/rooms/draw.inc $(OURGEN)
+	$(PY) tools/make_duel.py $(GEN)
+
 # The ROM must be exactly 32K: 16 slices of 2K.
-$(ROM): $(SRC) $(KITGEN) $(OURGEN)
+$(ROM): $(SRC) $(KITGEN) $(OURGEN) $(DUELGEN)
 	dasm src/main.asm -Isrc -I$(KIT)/src -I$(GEN) -I$(DASM_INC) -f3 -v0 -o$@ -lbuild/$(NAME).lst -sbuild/$(NAME).sym
 	@size=$$(wc -c < $@); if [ $$size -ne 32768 ]; then echo "FAIL: ROM is $$size bytes, not 32768"; rm $@; exit 1; fi
 
@@ -38,6 +43,7 @@ test: $(ROM)
 	cd sims && $(PY) test_model.py
 	cd sims && $(PY) test_duel.py
 	$(PY) tests/test_game.py 1200
+	$(PY) tests/test_duel_cart.py 1200
 
 # The landing page's screenshots, played from the cartridge: docs/img/*.png
 shots: $(ROM)

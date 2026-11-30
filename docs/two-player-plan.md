@@ -135,6 +135,23 @@ Stages:
 3. The meter, gliders, the R-pentomino, the winner, the colour and the sounds.
 4. The web player's keys for the second stick, and the landing page.
 
+## Built so far, 2026-11-30
+
+Stages 1 and 2 are done: PLAYERS 1 or 2 on the title, and a duel room in which both wells play and both run Life. `make test` plays three duels (CONWAY, MAZE, CITIES) in the 6507 model against the Python duel, both wells after every frame and the two wells' pictures dot for dot, until the first game ends.
+
+What changed from the design above, as the measurements came in:
+
+- **Turns, not alternate frames.** Copying a player in and out takes about 30 of the 55 timer ticks at the start of a frame, which left too little for moving and turning a piece (up to 24). So the duel runs in rounds of six frames: one frame brings the left player's game into zero page with no play, then two frames of play, then the same for the right. Each game moves twenty times a second. `DUEL_TURN` in `src/main.asm`, `TURN` in `sims/duel_model.py`.
+- **Speeds in ticks of three frames** (`DUEL_SPEEDS`): the pieces fall as fast as in the game alone; Life moves every 1.2 seconds at first and every 0.8 at the fastest; a piece settles for a second, which gives the engine time for two wells.
+- **The right well starts on the first frame of play.** Starting both games in the room's start-up took too long for one frame.
+- **The words under the wells are on rows 68 and 74.** The kit's text leaves a blank row under each line, so a line cannot start below row 74.
+- **The duel's tables cover both wells,** twelve bytes across, so drawing a row of the right well costs no more than the left: at most 36 timer ticks.
+- **Four spare bytes of zero page** were found in the kit's multiply pointers, which Still Life never uses: the RAM bank in play, the PLAYERS setting, and two for the duel.
+
+Every lab-kit cartridge, Many Worlds too, shows one frame of 260 lines at frame 51 in the 6502.ts checker. It is not the duel's, and is left for the kit.
+
+Still to do, stage 3: the meter, the gliders, the R-pentomino, the end of a duel and its winner, one colour for both wells, and the sounds. Then stage 4: the web player's keys for the second stick, and the page.
+
 ## Order of work
 
 1. **Python first, as before.** Built: see above. A duel in `sims/`: two games side by side on one clock, the gliders, two players on one keyboard (WASD and the arrows). Play it. Then run the careful player against itself with different meter sizes, to see whether attacks decide games or just annoy.

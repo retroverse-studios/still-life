@@ -2,8 +2,8 @@
 ; while a spell has time. The play room calls it with Y = 0 for the well and
 ; 1 for the words.
 
-DRAW_TICKS      = 38            ; a row of the well, measured with `make profile`, plus 4
-FRESH_TICKS     = 43            ; the first drawing, with walls and floor: 39 measured, plus room to return
+DRAW_TICKS      = 38 + DUEL*2  ; a row of the well, measured with `make profile`, plus 4
+FRESH_TICKS     = 43 + DUEL*2  ; the first drawing, with walls and floor: 39 measured, plus room to return
 TXT_TICKS       = 36            ; a piece of the text, or the next piece
 
 ; the slice's entry, the first thing in it
@@ -13,6 +13,7 @@ DrawEntry
         bne .t
         jmp PlayDraw
 .t      jmp PlayText
+
 
 ; ---------------------------------------------------------------- the well
 ; Draw marked rows while there is time.
@@ -69,15 +70,29 @@ RE      = pDH                   ; the byte being made: top and bottom rows
 RM      = TXT                   ; and middle
 RK      = TXT+1                 ; the byte column
 RY      = TXT+2                 ; the well row
+RO      = TXT+3                 ; the duel: the well's first byte column, 0 or 6
+RLAST   = TXT+4                 ; and its last, 5 or 11
 
         SUBROUTINE
 PlayRow
         sta RY
+        IF DUEL
+        lda WBANK               ; the duel: the left well is bytes 0 to 5, the right (bank 2) 6 to 11
+        lsr
+        lda #0
+        bcs .ro
+        lda #WW/2+1
+.ro     sta RO
+        clc
+        adc #WW/2
+        sta RLAST
+        lda RY
+        ENDIF
         asl
         asl
         eor #$FF
         sec
-        adc #75                 ; the row's top dots are at 79 - (4 + 4 x row)
+        adc #79-WELL_Y          ; the row's top dots are at 79 - (WELL_Y + 4 x row)
         sta PICY
         lda RY
         asl
@@ -131,7 +146,11 @@ PlayRow
         dec RK
         bne .q
 .nopiece
+        IF DUEL
+        lda RO
+        ELSE
         lda #0
+        ENDIF
         sta RK
         lda RL                  ; an empty row is only its walls
         ora RH
@@ -142,11 +161,19 @@ PlayRow
         lda WallRow,x
         tay
         jsr PutCells
+        IF DUEL
+        lda RK
+        cmp RLAST
+        beq .under
+        inc RK
+        bne .blank
+        ELSE
         inc RK
         lda RK
-        cmp #7
+        cmp #WW/2+1
         bne .blank
         beq .under
+        ENDIF
 .cells  lda #$20                ; the left wall
         sta RE
         sta RM
@@ -157,7 +184,11 @@ PlayRow
         lda MidHi,y
         sta RM
         lda RK
-        cmp #6
+        IF DUEL
+        cmp RLAST
+        ELSE
+        cmp #WW/2
+        ENDIF
         bne .right
         lda #$08                ; the right wall
         ora RE
@@ -177,10 +208,18 @@ PlayRow
         lda RE
         ldy RM
         jsr PutCells
+        IF DUEL
+        lda RK
+        cmp RLAST
+        beq .under
+        inc RK
+        bne .byte
+        ELSE
         inc RK
         lda RK
-        cmp #7
+        cmp #WW/2+1
         bne .byte
+        ENDIF
 .under  lda FLAGS               ; the first time: the row under the cells, and the floor
         and #G_FRESH
         beq .x
@@ -190,26 +229,57 @@ PlayRow
         tay
         lda RY
         beq .dots
-        ldx #6
+        IF DUEL
+        ldx RLAST
+        ELSE
+        ldx #WW/2
+        ENDIF
 .w      lda WallRow,x
         jsr PutByte
+        IF DUEL
+        cpx RO
+        beq .wx
+        ELSE
+        ENDIF
         dex
         bpl .w
+.wx
         lda RY
         cmp #WH-1
         bne .x
         dey                     ; the floor
-        ldx #6
+        IF DUEL
+        ldx RLAST
+        ELSE
+        ldx #WW/2
+        ENDIF
 .f      lda FloorRow,x
         jsr PutByte
+        IF DUEL
+        cpx RO
+        beq .fx
+        ELSE
+        ENDIF
         dex
         bpl .f
+.fx
 .x      rts
-.dots   ldx #6
+.dots
+        IF DUEL
+        ldx RLAST
+        ELSE
+        ldx #WW/2
+        ENDIF
 .d      lda DotRow,x
         jsr PutByte
+        IF DUEL
+        cpx RO
+        beq .dx
+        ELSE
+        ENDIF
         dex
         bpl .d
+.dx
         rts
 
 ; Y = the next cell's kind: bit 2 the piece, bit 1 alive, bit 0 holding.
@@ -232,9 +302,16 @@ EdgeLo  .byte $00,$00,$0E,$0E,$0A,$0A,$0A,$0A
 MidLo   .byte $00,$00,$0A,$0E,$04,$04,$04,$04
 EdgeHi  .byte $00,$00,$E0,$E0,$A0,$A0,$A0,$A0
 MidHi   .byte $00,$00,$A0,$E0,$40,$40,$40,$40
+        IF DUEL
+; both wells, bytes 0 to 5 and 6 to 11, alike
+WallRow .byte $20,$00,$00,$00,$00,$08, $20,$00,$00,$00,$00,$08
+DotRow  .byte $2A,$AA,$AA,$AA,$AA,$A8, $2A,$AA,$AA,$AA,$AA,$A8
+FloorRow .byte $3F,$FF,$FF,$FF,$FF,$F8, $3F,$FF,$FF,$FF,$FF,$F8
+        ELSE
 WallRow .byte $20,$00,$00,$00,$00,$00,$08
 DotRow  .byte $2A,$AA,$AA,$AA,$AA,$AA,$A8
 FloorRow .byte $3F,$FF,$FF,$FF,$FF,$FF,$F8
+        ENDIF
 ; ---------------------------------------------------------------- the words
 ; Bits of TDIRTY, first byte then second.
 T_SCORE  = $0002
@@ -273,7 +350,12 @@ PlayText
         jmp .draw
 .hi     eor TDIRTY+1
         sta TDIRTY+1
-.draw   cpx #13
+.draw
+        IF DUEL
+        lda DItems,x            ; the duel shows only some of the words
+        beq .l
+        ENDIF
+        cpx #13
         beq .next
         bcs .bar
         jsr PlayItem
@@ -290,6 +372,15 @@ PlayItem
         lda ItemRow,x
         sta trow
         lda ItemCol,x
+        IF DUEL
+        pha                     ; the right player's words (bank 2): twelve characters over
+        lda WBANK
+        lsr
+        pla
+        bcs .col
+        adc #12
+.col
+        ENDIF
         sta tcol
         lda ItemLen,x
         sta tlen
@@ -458,6 +549,59 @@ BarMid  .byte $44, $E4, $EE
 ; piece is taller than three cells its first way round, and the bar is below.
         SUBROUTINE
 PlayNext
+        IF DUEL
+; The duel's next piece: half size, two dots a cell, under the well at byte 5
+; or 11, picture rows 68 to 73.
+        lda #2
+        sta RY
+.drow   lda #0
+        sta QL
+        ldx NEXT
+        lda DPieceFirst,x
+        sta RE
+        asl
+        asl
+        adc RE
+        tax
+        lda #5
+        sta RK
+.dc     lda DPieceCells,x
+        lsr
+        lsr
+        lsr
+        lsr
+        cmp RY
+        bne .dn
+        lda DPieceCells,x
+        and #$0F
+        tay
+        lda SmallBit,y
+        ora QL
+        sta QL
+.dn     inx
+        dec RK
+        bne .dc
+        lda RY                  ; rows 68 + 2 x RY and the one under: Y = 79 - row
+        asl
+        eor #$FF
+        sec
+        adc #79-68
+        tay
+        lda WBANK               ; the right player's (bank 2) at byte 11
+        lsr
+        ldx #5
+        bcs .left
+        ldx #11
+.left   lda QL
+        jsr PutByte
+        dey
+        lda QL
+        jsr PutByte
+        dec RY
+        bpl .drow
+        rts
+SmallBit .byte $C0, $30, $0C, $03
+        ENDIF
         lda #2
         sta RY
 .row    lda RY
@@ -522,8 +666,15 @@ PlayNext
         bpl .row
         rts
 
+        IF DUEL
+ItemRow .byte 2, 68, 16, 34, 34, 40, 40, 46, 46, 54, 60, 74, 74
+ItemCol .byte 14, 0, 14, 14, 20, 14, 20, 14, 20, 14, 14, 0, 14
+; which words the duel draws: the score, the status line, the next piece
+DItems  .byte 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0
+        ELSE
 ItemRow .byte 2, 8, 16, 34, 34, 40, 40, 46, 46, 54, 60, 68, 74
 ItemCol .byte 14,14,14, 14, 20, 14, 20, 14, 20, 14, 14, 14, 14
+        ENDIF
 ItemLen .byte 6, 6, 4,  6,  4,  6,  4,  6,  4,  6,  6,  10, 10
 ItemLo  .byte <WScore, 0, <WNext, <WGame, 0, <WPiece, 0, <WGen
 Words

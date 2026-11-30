@@ -10,7 +10,7 @@ from still_life_screen import SOLID, RING, CHECK, TO_COME, SW, SH, _blank, _dot,
 CELL = 4
 WELLS = (4, 52)              # each well's first cell: bytes 0-5 and 6-11 of the picture, walls included
 WELL_Y = 2
-LINE1, LINE2 = 69, 75
+LINE1, LINE2 = 68, 74             # the kit draws a blank row under text, so 74 is the last line
 
 
 def _cell(pic, ox, oy, cx, cy, pattern):
@@ -47,17 +47,17 @@ def render(duel, paused=False):
     pic = _blank()
     for i, (ox, g) in enumerate(zip(WELLS, duel.games)):
         _well(pic, ox, g)
-        _text(pic, ox - 2, LINE1, "%06d" % g.score)
-        _small(pic, ox + 33, LINE1, g.next)
+        _text(pic, ox - 4, LINE1, "%06d" % g.score)
+        _small(pic, ox + 36, LINE1, g.next)
         if duel.over:
             words = "DRAW" if duel.winner == "draw" else "WINNER" if duel.winner == i else "TOPPED"
-            _text(pic, ox - 2, LINE2, words)
+            _text(pic, ox - 4, LINE2, words)
         elif paused:
-            _text(pic, ox - 2, LINE2, "PAUSED")
+            _text(pic, ox - 4, LINE2, "PAUSED")
         elif duel.warning[i]:
-            _text(pic, ox - 2, LINE2, duel.warning[i])
+            _text(pic, ox - 4, LINE2, duel.warning[i])
         elif duel.glider_points:
             full = duel.meter[i] * 10 // duel.glider_points
             for k in range(10):
-                _cell(pic, ox - 2, LINE2, k, 0, SOLID if k < full else TO_COME)
+                _cell(pic, ox - 4, LINE2, k, 0, SOLID if k < full else TO_COME)
     return pic
