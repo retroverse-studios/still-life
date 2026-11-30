@@ -2,7 +2,7 @@
 
 Falling blocks that obey Conway's Game of Life, for the Atari 2600.
 
-Version 1.0, release candidate 1. For NTSC consoles. One player.
+Version 1.1, release candidate 1. For NTSC consoles. One player, or two side by side.
 
 ## 1. What this is
 
@@ -28,7 +28,7 @@ What the rule does to the pieces is the game. A square sits on the floor for eve
 - **Or the Stella emulator**, on any computer. If the screen is wrong, set the type to 3E in Stella's game properties.
 - **Or a web browser.** The project's page, <https://still-life.retroverse.studio>, plays it with nothing to install.
 
-One joystick.
+One joystick, or two for the duel (section 17).
 
 The cartridge is 32K with 2K of memory of its own. It has no processor inside it. Every generation is worked out by the console's own 6507.
 
@@ -41,6 +41,7 @@ The title shows the rules in a few words, then three settings.
 | LIFE | CLOCK or LAND: when Life moves (section 7) |
 | RULE | CONWAY, MAZE or CITIES: which rule the cells obey (section 11) |
 | GAME | ANY, or a number from 1 to 999 (section 12) |
+| PLAYERS | 1, or 2 for the duel (section 17). With 2, LIFE stays at CLOCK |
 
 Push up or down to choose a line, and left or right to change it. Held, the game number runs on by itself. Press fire, or RESET, to play.
 
@@ -183,9 +184,9 @@ In **Stella**:
 | F1 | SELECT |
 | F4, then F3 | Pause (B/W), then carry on (colour) |
 
-On a Mac laptop, hold Fn with the F keys.
+On a Mac laptop, hold Fn with the F keys. The second joystick, for the duel, is Y, G, H and J, with F for fire.
 
-In **the browser**: click the picture first. The arrows are the joystick and Space is fire. Shift+Enter is RESET and Shift+Space is SELECT. The PAUSE button under the picture flips the colour switch.
+In **the browser**: click the picture first. The arrows (or W, A, S, D) are the joystick and Space (or V) is fire. The second joystick is I, J, K and L, with B for fire. Two gamepads work too. Shift+Enter is RESET and Shift+Space is SELECT. The PAUSE button under the picture flips the colour switch.
 
 ## 15. Sounds
 
@@ -200,22 +201,34 @@ A click as a piece turns, a thud as it lands, a tick each generation, a chime wh
 - Try LAND first. It is slower, and you can see what each landing does before the next.
 - On the clock, do not always drop at once. A piece that takes its time down gives Life time to clear the well.
 
-## 17. Two players: coming soon
+## 17. Two players: the duel
 
-The next version adds a duel: two wells side by side, one for each joystick, on one clock. Points fill a meter under your well. Each time it fills, a glider lands in the top of your rival's well and heads for their garden, and every third time they get the R-pentomino as their next piece. The first well to reach the top loses.
+Set PLAYERS to 2 on the title. Plug the second joystick into the right-hand port.
 
-It is playable now in the Python version (`sims/duel_play.py` in the source), and the plan is in `docs/two-player-plan.md`.
+Two wells stand side by side, the left player's and the right player's, ten cells wide and sixteen deep. Both get the same pieces in the same order, from the same game number. Each well follows the rules of the game alone, on the clock, with one difference: what you score is aimed at your rival.
+
+- **The meter.** Under your well, below your score and your next piece, are ten small cells. Every four points you score fills one. When all ten fill, forty points, an attack is on its way.
+- **A glider.** The first two attacks of every three are gliders. A glider lands in a top corner of your rival's well, the corner away from where most of their cells are, and heads diagonally down towards them. When it hits their shapes it usually wrecks them. If it meets nothing, it hits the far wall and becomes a square stuck halfway up: a ledge for the rest of the game. GLIDER! shows under the well it lands in, and the screen turns red, because the glider lands in the top rows.
+- **The R-pentomino.** Every third attack is the five-cell R, the piece nobody wants, as your rival's next piece. R NEXT! shows under their well.
+- **When attacks land.** An attack lands as its target's turn begins. A glider waits while the falling piece is high up near the corner it would land in, because a cell born on the piece would land the piece at the top. A glider also waits while Life is just about to move. An attack sent while one of the same kind is still waiting is lost.
+- **The end.** The first well with a live cell in its top row loses, whatever the scores. WINNER and TOPPED show under the wells, and the screen goes grey. After a moment, either player's fire starts a new duel.
+
+The screen is one colour for both wells: white when either reaches a new level, red when either has a live cell in its top four rows, and otherwise the colour of the higher level.
+
+The two games take turns on the console: one frame to bring a player's game in, two frames of play, then the other player's. Each well moves twenty times a second, which the eye does not see. Life moves a little slower than in the game alone (every 1.2 seconds at first, every 0.8 at the fastest), and a piece settles for a second, because the console works out both wells.
+
+Try the duel in Python first if you like: `python3 sims/duel_play.py`, or `--cpu` to play the computer.
 
 ## 18. Known limits
 
 - High scores are not kept when the console is switched off.
 - The picture flickers, because each frame draws half the columns: every dot is lit thirty times a second. Stella's phosphor setting smooths it.
-- The whole screen is one colour at a time. Red means danger anywhere in the well.
+- The whole screen is one colour at a time. Red means danger anywhere in the well, or in the duel, in either well.
 - It has been tested in a cycle-exact model of the console and in emulators, not yet on a real 2600.
 
 ## 19. How it was checked
 
-A Python version of the game is the rule book. The cartridge is played in a cycle-exact model of the console's 6507 and compared with it after every frame: the well, the piece, the score, the counts, the name and the colour. Whenever the cartridge has caught up with its drawing, the picture must match the Python one dot for dot. All 41 ways round of the 13 named shapes are set into the well, and the cartridge names every one. Every frame is exactly 262 lines.
+A Python version of the game is the rule book. The cartridge is played in a cycle-exact model of the console's 6507 and compared with it after every frame: the well, the piece, the score, the counts, the name and the colour. Whenever the cartridge has caught up with its drawing, the picture must match the Python one dot for dot. All 41 ways round of the 13 named shapes are set into the well, and the cartridge names every one. Every frame is exactly 262 lines. The duel is held the same way to a Python duel (`sims/duel_model.py`): both wells, the meters, the attacks, the colour and the winner, after every frame.
 
 The source, the rule book and the checks are at <https://github.com/retroverse-studios/still-life>.
 

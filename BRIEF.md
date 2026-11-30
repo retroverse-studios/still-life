@@ -2,7 +2,7 @@
 
 A falling block game for the Atari 2600 where the blocks come alive. A piece falls and the player steers it. Once it lands, its cells obey Conway's Game of Life, the rule called B3/S23. Some shapes hold. Some die. Some spread up the well. The folder name and the title are working titles.
 
-**Status, 2026-11-30:** version 1.0, release candidate 1, in `downloads/`, with `MANUAL.md`, and published at https://github.com/retroverse-studios/still-life. The two-player duel is playable in Python and planned for the cartridge (`docs/two-player-plan.md`).
+**Status, 2026-11-30:** version 1.1, release candidate 1, in `downloads/`, with `MANUAL.md`, published at https://still-life.retroverse.studio from https://github.com/retroverse-studios/still-life. One player, or two in a duel on the cartridge (`docs/two-player-plan.md`). Nobody has played either by hand yet. Version 1.0, one player only, stays downloadable.
 
 **Earlier status, 2026-11-29:** a working cartridge, `build/still-life.bin`, and the Python version it is checked against. Michael played the Python version and said there is a game in it. The win condition is still open. Nobody has played the cartridge by hand yet.
 

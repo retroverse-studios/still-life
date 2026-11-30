@@ -127,6 +127,26 @@ def title():
     return "\n".join(lines) + "\n"
 
 
+def duel():
+    """The duel's attacks and colours, for slice 9 (src/rooms/duel.inc)."""
+    _, first, _, _ = pieces()
+    assert m.PIECE_ORDER.index("R") == d.R_INDEX and d.GLIDER_ROW == 1 and d.W2 == 10
+    assert d.GLIDER_POINTS + 160 < 256        # the meter and a landing's points fit a byte
+    lines = [HEAD,
+             "GLIDER_POINTS = %d" % d.GLIDER_POINTS,
+             "R_EVERY       = %d" % d.R_EVERY,
+             "WARN_TICKS    = %d" % d.WARN_TICKS,
+             "GLIDER_WAIT   = %d" % d.GLIDER_WAIT,
+             "GLIDER_SAFE   = %d" % d.GLIDER_SAFE,
+             "R_INDEX       = %d" % d.R_INDEX,
+             row("XLevelCol", ["$%02X" % c for c in m.LEVEL_COLOUR]),
+             "; each piece's first rotation, and each rotation's rightmost column",
+             row("XRotFirst", first),
+             row("XRotMax", [max(x for x, _ in r) for p in m.PIECE_ORDER for r in m.PIECES[p]]),
+             row("XGenTab", d.DUEL_SPEEDS["gen"])]
+    return "\n".join(lines) + "\n"
+
+
 def main():
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
@@ -134,6 +154,8 @@ def main():
         f.write(play())
     with open(os.path.join(out, "duel_play_tables.inc"), "w") as f:     # the duel's speeds, in ticks
         f.write(play(d.DUEL_SPEEDS))
+    with open(os.path.join(out, "duel_tables.inc"), "w") as f:
+        f.write(duel())
     with open(os.path.join(out, "draw_tables.inc"), "w") as f:
         f.write(draw())
     with open(os.path.join(out, "engine_tables.inc"), "w") as f:

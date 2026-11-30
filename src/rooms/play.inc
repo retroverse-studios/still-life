@@ -18,7 +18,7 @@ PlayInit
         lda #1                  ; the left well now; the right in the first spell of play,
         sta WBANK               ; as both will not fit in one
         jsr PlayStart
-        lda #$FF
+        lda #DS_START
         sta DSTATE1
         lda #DUEL_TURN-1        ; so the first turn is the left player's
         sta DSTATE0
@@ -148,11 +148,25 @@ PlayWork
         cmp #DUEL_TURN/2
         beq .right
         jsr DuelInput           ; a frame of play
-        jmp PlaySpell0
+        ldx #SL_DUELX
+        lda DSTATE1
+        and #DS_OVER_L|DS_OVER_R
+        beq .on
+        ldy #3                  ; the duel is over: nothing moves
+        jsr SliceCall
+        jmp PlayDrawWork
+.on     jsr PlayColour          ; the colour as things stand, then
+        ldx #SL_DUELX           ; the warning runs down
+        ldy #0
+        jsr SliceCall
+        jmp PlayMoves
 .left   lda #1
         bne .swap
 .right  lda #2
 .swap   pha                     ; the player who played goes back to their bank,
+        ldx #SL_DUELX           ; with their wish for the colour as it is now
+        ldy #4
+        jsr SliceCall
         jsr DuelSave
         pla
         jsr DuelLoad            ; and the next comes out of theirs. No play this frame
@@ -162,6 +176,7 @@ PlayWork
         bne PlaySpell1
 PlaySpell0
         jsr PlayColour
+PlayMoves
         jsr PlayFrame
 PlayDrawWork
         ldx #SL_DRAW
@@ -171,6 +186,16 @@ PlayDrawWork
         jsr SliceCall
         jmp .text
 PlaySpell1
+        IF DUEL
+        lda DSTATE0             ; a frame that brought a player in: attacks for them land
+        beq .arrive
+        cmp #DUEL_TURN/2
+        bne .play
+.arrive ldx #SL_DUELX
+        ldy #5
+        jsr SliceCall
+.play
+        ENDIF
         lda FLAGS               ; the second half of this frame's tick
         and #G_TICK
         beq .engine
@@ -217,6 +242,11 @@ DuelInput
 ; notes through the settle after a landing that raised the level.
         SUBROUTINE
 PlayColour
+        IF DUEL
+        ldx #SL_DUELX           ; one colour for both wells: the duel's own
+        ldy #2
+        jmp SliceCall
+        ELSE
         lda #0
         sta AUDV1
         ldx #OVER_COL
@@ -271,6 +301,7 @@ PlayColour
 .set    stx COLUP0
         stx COLUP1
         rts
+        ENDIF
 
         SUBROUTINE
 PlayFrame
@@ -785,6 +816,11 @@ PlaySettled
         sta SCORE+1
         sta SCORE+2
 .s      cld
+        IF DUEL
+        ldx #SL_DUELX           ; the meter fills
+        ldy #1
+        jsr SliceCall
+        ENDIF
         lda TDIRTY
         ora #T_SCORE
         sta TDIRTY
@@ -822,6 +858,11 @@ PlaySpawn
 .full   lda #NOPIECE
         sta PIECE
 PlayOver
+        IF DUEL
+        lda WBANK               ; this player has topped out: the duel is over
+        ora DSTATE1
+        sta DSTATE1
+        ENDIF
         lda FLAGS
         ora #G_OVER
         sta FLAGS

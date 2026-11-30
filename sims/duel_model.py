@@ -25,7 +25,12 @@ DUEL_SPEEDS = dict(fall=[max(3, f // 3) for f in FALL],
 GLIDER_POINTS = 40           # points that fill the meter once
 R_EVERY = 3                  # every third attack is an R-pentomino as the rival's next piece
 GLIDER_ROW = 1               # the top of the glider's three rows. Row 0 would end the game
-WARN_FRAMES = 90             # how long the warning shows under the well
+WARN_TICKS = 30              # how long the warning shows under the well: a second and a half
+GLIDER_WAIT = 5              # a glider waits until the rival's falling piece is down to this row
+                             # or a column clear of the glider's corner,
+GLIDER_SAFE = 10             # and Life's next move is at least this many ticks away (the cartridge
+                             # works the next generation out again with the glider in it)
+R_INDEX = 8                  # the R-pentomino's number among the pieces
 DOWN_RIGHT = _cells(".#.", "..#", "###")
 DOWN_LEFT = _cells(".#.", "#..", "###")
 
@@ -41,8 +46,9 @@ class Duel:
         self.glider_points, self.r_every, self.glider_row = glider_points, r_every, glider_row
         self.games = [Game(seed, "clock", rule, w=W2, h=H2, speeds=DUEL_SPEEDS) for _ in range(2)]
         self.meter = [0, 0]              # points towards the next attack
-        self.sent = [0, 0]               # attacks each player has sent
-        self.pending = [[], []]          # attacks waiting to land in each well
+        self.sent = [0, 0]               # attacks each player has sent, counted round R_EVERY
+        self.pend_glider = [False, False]   # a glider waiting to land in each well
+        self.pend_r = [False, False]        # an R-pentomino waiting to be someone's next piece
         self.landed = [[], []]           # (frame, kind) of every attack that landed, for the record
         self.warning = ["", ""]          # what shows under each well instead of the meter
         self.warn = [0, 0]               # frames the warning has left
@@ -60,38 +66,41 @@ class Duel:
         i = TURN[self.frames % len(TURN)]
         self.frames += 1
         if i == "in":
+            self.turn_start(TURN[self.frames % len(TURN)])
             return
         push = (p1, p2)[i]
         if callable(push):
             push = push(self.games[i])
         self.tick(i, push)
 
+    def turn_start(self, i):
+        """Player i's turn begins: an attack waiting for their well lands, if it can."""
+        if not self.over:
+            self._deliver(i)
+
     def tick(self, i, push=None):
+        """Player i's turn moves on by one tick: the warning under the well
+        runs down, the game moves, and the points scored fill the meter. In
+        that order, as on the cartridge. The first to top out loses."""
         if self.over:
             return
-        self.games[i].frame(**(push or {}))
-        for i, g in enumerate(self.games):
-            self.meter[i] += g.score - self._score[i]
-            self._score[i] = g.score
-            while self.glider_points and self.meter[i] >= self.glider_points:
-                self.meter[i] -= self.glider_points
-                self.sent[i] += 1
-                kind = "R" if self.r_every and self.sent[i] % self.r_every == 0 else "glider"
-                self.pending[1 - i].append(kind)
-        for i in (0, 1):
-            self._deliver(i)
-            if self.warn[i]:
-                self.warn[i] -= 1
-                if not self.warn[i]:
-                    self.warning[i] = ""
-        a, b = (g.over for g in self.games)
-        if not self.ends:
-            return
-        if a and b:
-            sa, sb = (g.score for g in self.games)
-            self.winner = 0 if sa > sb else 1 if sb > sa else "draw"
-        elif a or b:
-            self.winner = 1 if a else 0
+        g = self.games[i]
+        if self.warn[i]:
+            self.warn[i] -= 1
+            if not self.warn[i]:
+                self.warning[i] = ""
+        g.frame(**(push or {}))
+        self.meter[i] += g.score - self._score[i]
+        self._score[i] = g.score
+        while self.glider_points and self.meter[i] >= self.glider_points:
+            self.meter[i] -= self.glider_points
+            self.sent[i] = (self.sent[i] + 1) % self.r_every
+            if self.sent[i] == 0:
+                self.pend_r[1 - i] = True
+            else:
+                self.pend_glider[1 - i] = True
+        if g.over and self.ends:
+            self.winner = 1 - i
 
     # --- attacks
 
@@ -109,25 +118,29 @@ class Duel:
 
     def _deliver(self, i):
         g = self.games[i]
-        if not self.pending[i] or g.over:
+        if g.over:
             return
-        kind = self.pending[i][0]
-        if kind == "R":
+        if self.pend_r[i]:
+            self.pend_r[i] = False
             g.next = "R"
-            self._landed(i, kind, "R NEXT!")
-            return
-        cells = self.glider_cells(i)
-        # Wait while the falling piece is anywhere near: a birth on it would land it at the top.
-        near = {(x + dx, y + dy) for x, y in g.piece_cells() for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
-        if cells & (g.cells | near):
-            return
-        g.cells |= cells
-        self._landed(i, kind, "GLIDER!")
+            self._landed(i, "R", "R NEXT!")
+        # A glider waits while the piece is near it at the top, where a birth on the
+        # piece would land it there, and while Life's next move is close.
+        if self.pend_glider[i] and g.piece and g.gen[g.level] - g._gen >= GLIDER_SAFE:
+            cells = self.glider_cells(i)
+            xs = [x for x, _ in g.piece_cells()]
+            clear = min(xs) >= 4 if min(x for x, _ in cells) == 0 else max(xs) <= W2 - 5
+            if not (g.py >= GLIDER_WAIT or clear):
+                return
+            self.pend_glider[i] = False
+            g.cells |= cells
+            holds = still_lifes(g.cells, g.rule, g.w, g.h)
+            g.holding = set().union(*holds) if holds else set()
+            self._landed(i, "glider", "GLIDER!")
 
     def _landed(self, i, kind, words):
-        self.pending[i].pop(0)
         self.landed[i].append((self.frames, kind))
-        self.warning[i], self.warn[i] = words, WARN_FRAMES
+        self.warning[i], self.warn[i] = words, WARN_TICKS
 
     # --- the picture's colour: one for the whole screen
 

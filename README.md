@@ -2,7 +2,7 @@
 
 A falling block game for the Atari 2600 where every piece that lands comes alive and obeys Conway's Game of Life, the rule called B3/S23. Shapes that hold still score on every landing. A live cell in the top row ends the game.
 
-Play it in the browser at <https://still-life.retroverse.studio>. The manual is [MANUAL.md](MANUAL.md). Version 1.0, release candidate 1.
+Play it in the browser at <https://still-life.retroverse.studio>. The manual is [MANUAL.md](MANUAL.md). Version 1.1, release candidate 1: one player, or two side by side.
 
 ![The title](docs/img/title.png) ![A game](docs/img/conway.png)
 
@@ -15,7 +15,7 @@ make            build/still-life.bin, 32K, cartridge type 3E
 make run        play it in Stella
 make test       every check
 make play       the Python version, in a window
-make duel       the two-player duel, Python only so far (ARGS="--cpu" to play the computer)
+make duel       the two-player duel in Python (ARGS="--cpu" to play the computer)
 make shots      the landing page's screenshots, played from the cartridge
 make release    copy the ROM to downloads/still-life-vVERSION.bin for the page and web player
 ```
@@ -32,7 +32,7 @@ make release    copy the ROM to downloads/still-life-vVERSION.bin for the page a
 
 In Stella: arrows, Space for fire, F2 RESET, F1 SELECT, F4 to pause and F3 to carry on. On a Mac laptop hold Fn with the F keys.
 
-On the title, up and down choose a line and left and right change it: LIFE (CLOCK or LAND), RULE (CONWAY, MAZE or CITIES) and GAME (ANY, or a number from 1 to 999 that gives the same pieces every time).
+On the title, up and down choose a line and left and right change it: LIFE (CLOCK or LAND), RULE (CONWAY, MAZE or CITIES), GAME (ANY, or a number from 1 to 999 that gives the same pieces every time) and PLAYERS (1, or 2 for the duel: two wells side by side, the second joystick on the right).
 
 ## What is here
 

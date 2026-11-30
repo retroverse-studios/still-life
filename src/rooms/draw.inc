@@ -434,7 +434,11 @@ PlayItem
         sta tptr
         lda #>Words
         jmp .str
-.status lda FLAGS
+.status
+        IF DUEL
+        jmp DuelStatus
+        ENDIF
+        lda FLAGS
         and #G_OVER
         beq .live
         lda #<OverStr
@@ -545,13 +549,100 @@ PlayBar
 BarTB   .byte $00, $E0, $EE
 BarMid  .byte $44, $E4, $EE
 
+        IF DUEL
+; The duel's line under the well: the end, paused, an attack's warning, or
+; the meter. PlayItem has set the place.
+        SUBROUTINE
+DuelStatus
+        lda DSTATE1
+        and #DS_OVER_L|DS_OVER_R
+        beq .dplay
+        and WBANK               ; this player's bit: they topped out
+        beq .won
+        lda #<TopStr
+        sta tptr
+        lda #>TopStr
+        bne .str
+.won    lda #<WinStr
+        sta tptr
+        lda #>WinStr
+        bne .str
+.dplay  lda FLAGS
+        and #G_PAUSED
+        bne .dpause
+        lda WARN
+        beq .dmeter
+        bmi .dr
+        lda #<GlidStr
+        sta tptr
+        lda #>GlidStr
+        bne .str
+.dr     lda #<RStr
+        sta tptr
+        lda #>RStr
+        bne .str
+.dpause lda #<PauseStr
+        sta tptr
+        lda #>PauseStr
+        bne .str
+.dmeter jmp PlayMeter
+.str    sta tptr+1
+        jmp DrawStr
+
+; The duel's meter: ten cells under the well, solid for each four points
+; towards the next attack (METER / 4), on row 74. The rows under it that the
+; words use are cleared.
+        SUBROUTINE
+PlayMeter
+        lda #79-74
+        sta PICY
+        lda tcol                ; 0 or 12 characters: byte column 0 or 6
+        lsr
+        sta RK
+        lda #0
+        sta RY                  ; the first cell in this byte: 0, 2 ... 8
+.byte   lda METER
+        lsr
+        lsr
+        sec
+        sbc RY
+        bpl .some
+        lda #0
+.some   cmp #3
+        bcc .ok
+        lda #2
+.ok     tax
+        lda BarTB,x
+        ldy BarMid,x
+        ldx RK
+        jsr PutCells
+        ldy #79-77
+        lda #0
+        jsr PutByte
+        dey
+        lda #0
+        jsr PutByte
+        inc RK
+        lda RY
+        clc
+        adc #2
+        sta RY
+        cmp #10
+        bcc .byte
+        rts
+WinStr  .byte "WINNER    "
+TopStr  .byte "TOPPED    "
+GlidStr .byte "GLIDER!   "
+RStr    .byte "R NEXT!   "
+        ENDIF
+
 ; The next piece, three rows by four cells, right of the word NEXT. No
 ; piece is taller than three cells its first way round, and the bar is below.
         SUBROUTINE
 PlayNext
         IF DUEL
-; The duel's next piece: half size, two dots a cell, under the well at byte 5
-; or 11, picture rows 68 to 73.
+; The duel's next piece: half size, two dots a cell, under the well at byte 4
+; or 10, picture rows 68 to 73.
         lda #2
         sta RY
 .drow   lda #0
@@ -587,11 +678,11 @@ PlayNext
         sec
         adc #79-68
         tay
-        lda WBANK               ; the right player's (bank 2) at byte 11
+        lda WBANK               ; the left player's at byte 4, the right's (bank 2) at 10
         lsr
-        ldx #5
+        ldx #4
         bcs .left
-        ldx #11
+        ldx #10
 .left   lda QL
         jsr PutByte
         dey

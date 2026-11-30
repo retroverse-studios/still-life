@@ -16,6 +16,7 @@ SL_MENU         = SL_TITLE      ; the kit's name for room 0's slice
 SL_DPLAY        = 6             ; the duel: the game, room 2 (made by tools/make_duel.py)
 SL_DENGINE      = 7             ; its Life
 SL_DDRAW        = 8             ; its drawing
+SL_DUELX        = 9             ; the duel's own: attacks, the meter, the colour, the end
 
         include "kit_defs.inc"
 
@@ -149,9 +150,14 @@ ZPEND   = PLAYZP_END            ; for the tests' stack check
         include "duel_draw.inc"
         ECHO "slice 8, duel drawing:", [$F800 - *]d, "bytes free"
 
-; The empty slices, up to the fixed one.
-        org 9 * $800
+        org SL_DUELX * $800
         rorg $F000
-        ds (SLICES - 10) * $800, $FF
+        include "rooms/duel.inc"
+        ECHO "slice 9, the duel's own:", [$F800 - *]d, "bytes free"
+
+; The empty slices, up to the fixed one.
+        org 10 * $800
+        rorg $F000
+        ds (SLICES - 11) * $800, $FF
 
         include "kit_fixed.inc"

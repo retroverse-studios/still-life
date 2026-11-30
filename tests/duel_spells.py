@@ -32,7 +32,16 @@ def main():
         return 1 if name == "room" and v == 2 else v
     c.z = z
     src = [pushes(random.Random(game)), pushes(random.Random(game + 99))]
-    for _ in range(frames):
+    duels = 1
+    for f in range(frames):
+        ds = c.dstate()
+        if f % 120 == 60 and not ds & 0x83:         # attacks for both, all the time
+            c.set_dstate(ds | 0x3C)
+        if ds & 3 and room("room") == 2:           # over: both press fire until a new duel starts
+            c.frame(fire=True, fire1=True)
+            if c.dstate() & 0x80:
+                duels += 1
+            continue
         p = [next(src[0]), next(src[1])]
         c.frame(stick=p[0]["stick"], fire=p[0]["fire"], stick1=p[1]["stick"], fire1=p[1]["fire"])
         if len(s.overruns) >= 6:
@@ -42,7 +51,8 @@ def main():
         print(" frame", n, " ".join("%s=%d@%d" % x for x in log))
     print("longest, ticks of 64 cycles:", ", ".join("%s %.0f" % (k, v / 64) for k, v in
                                                  sorted(s.longest.items(), key=lambda x: -x[1])))
-    print("frames", c.n, "not 262:", c.bad_frames[:8])
+    print("frames", c.n, "not 262:", c.bad_frames[:8], "duels started:", duels,
+          "bad writes:", len(c.m.bad_writes))
 
 
 if __name__ == "__main__":

@@ -157,13 +157,13 @@ section p + p{margin-top:.8rem}
       </p>
       <div class="cta-row">
         <a class="btn" href="#play">&#9654; Play it now</a>
-        <a class="btn btn-ghost" href="downloads/still-life-v1.0-rc1.bin" download>&#9660; Download the ROM</a>
+        <a class="btn btn-ghost" href="downloads/still-life-v1.1-rc1.bin" download>&#9660; Download the ROM</a>
       </div>
       <p class="facts">
-        <span>Version 1.0, release candidate 1</span>
+        <span>Version 1.1, release candidate 1</span>
         <span>32K cartridge, type 3E</span>
         <span>NTSC</span>
-        <span>1 player</span>
+        <span>1 or 2 players</span>
         <span>999 numbered games</span>
       </p>
     </div>
@@ -177,7 +177,7 @@ section p + p{margin-top:.8rem}
 <div class="shout">
   <div class="container shout-row">
     <span>Blocks that live and die!</span>
-    <span>Three laws of life!</span>
+    <span>Two-player glider wars!</span>
     <span>999 games to share!</span>
     <span>No processor in the cartridge!</span>
   </div>
@@ -197,7 +197,7 @@ section p + p{margin-top:.8rem}
     <iframe class="player" src="play/" title="Still Life in an Atari 2600 emulator" allow="fullscreen; gamepad"></iframe>
     <p class="player-note">
       Press POWER ON, then click the picture. Arrows move the piece, Space turns it, up drops it and down hurries it.
-      On the title, up and down choose a line and left and right change it. The <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md">manual</a> has every control. The emulator is
+      On the title, up and down choose a line and left and right change it; PLAYERS 2 is the duel, and the second player uses J and L to move, B to turn, I to drop and K to hurry. The <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md">manual</a> has every control. The emulator is
       <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner.
     </p>
   </div>
@@ -312,13 +312,13 @@ section p + p{margin-top:.8rem}
 
 <section id="two">
   <div class="container">
-    <h2>TWO PLAYERS: COMING SOON</h2>
+    <h2>TWO PLAYERS: GLIDER WARS</h2>
     <div class="two-grid">
-      <img class="keyart" src="docs/img/duel-mock.png" width="640" height="424" alt="A mock-up of two wells side by side, each with its own garden, a score under each, and GLIDER! under the right-hand well" loading="lazy">
+      <img class="keyart" src="docs/img/duel.png" width="640" height="424" alt="Two wells side by side in red. A glider has just landed at the top of the right-hand well, and GLIDER! shows under it. Under the left well, the meter of ten small cells" loading="lazy">
       <div>
         <p><b>Two wells. Two joysticks. One clock.</b></p>
-        <p>Every point you score fills a meter under your well. Fill it and a glider lands in the top of your rival's well and heads straight for their garden. Every third time, they get the R-pentomino as their next piece instead. First to the top loses.</p>
-        <p class="smallprint">A mock-up, drawn with the cartridge's own cells and letters. The duel is playable now in the Python version in the source, and the cartridge version is being built.</p>
+        <p>Set PLAYERS to 2 and the screen splits in two: the same pieces, the same law, a well each. Every point you score fills a meter under your well. Fill it and a glider lands in the top of your rival's well and heads straight for their garden. Every third time, they get the R-pentomino as their next piece instead. First to the top loses.</p>
+        <p class="smallprint">A real screen from the cartridge: a glider has just landed on the right, and the screen has gone red because it lands in the top rows. In the browser, the second player is J and L to move, B to turn, I to drop and K to hurry.</p>
       </div>
     </div>
   </div>
@@ -328,8 +328,9 @@ section p + p{margin-top:.8rem}
   <div class="container">
     <h2>DOWNLOAD</h2>
     <div class="dl">
-      <a href="downloads/still-life-v1.0-rc1.bin" download><b>&#9660; Still Life, the ROM</b><span>Version 1.0, release candidate 1. 32K, cartridge type 3E. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
-      <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md"><b>The manual</b><span>Every control, how to read the screen, the levels and colours, the pieces, the thirteen named shapes, the three rules, and things to try.</span></a>
+      <a href="downloads/still-life-v1.1-rc1.bin" download><b>&#9660; Still Life, the ROM</b><span>Version 1.1, release candidate 1: one player, or two in a duel. 32K, cartridge type 3E. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="https://github.com/retroverse-studios/still-life/blob/main/MANUAL.md"><b>The manual</b><span>Every control, how to read the screen, the levels and colours, the pieces, the thirteen named shapes, the three rules, the duel, and things to try.</span></a>
+      <a href="downloads/still-life-v1.0-rc1.bin" download><b>&#9660; Version 1.0</b><span>Release candidate 1, one player only, as it was before the duel.</span></a>
       <a href="https://github.com/retroverse-studios/still-life/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the tools that check it, the Python version and the documents. MIT licence.</span></a>
       <a href="https://github.com/retroverse-studios/still-life/tree/main/sims"><b>The Python version</b><span>The rule book, playable in a window. It needs only Python and the Tk that comes with it: <code>python3 sims/play.py</code>.</span></a>
       <a href="https://b3s23.retroverse.studio"><b>B3/S23</b><span>Our other Life cartridge, for the 2600. Life with no blocks: draw a pattern and watch it run, or fight a duel in red and blue.</span></a>

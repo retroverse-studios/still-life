@@ -48,9 +48,9 @@ def render(duel, paused=False):
     for i, (ox, g) in enumerate(zip(WELLS, duel.games)):
         _well(pic, ox, g)
         _text(pic, ox - 4, LINE1, "%06d" % g.score)
-        _small(pic, ox + 36, LINE1, g.next)
+        _small(pic, ox + 28, LINE1, g.next)
         if duel.over:
-            words = "DRAW" if duel.winner == "draw" else "WINNER" if duel.winner == i else "TOPPED"
+            words = "WINNER" if duel.winner == i else "TOPPED"
             _text(pic, ox - 4, LINE2, words)
         elif paused:
             _text(pic, ox - 4, LINE2, "PAUSED")

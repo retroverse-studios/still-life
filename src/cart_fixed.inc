@@ -129,6 +129,16 @@ DuelLoad
         sta $3F
         rts
 
+; DuelPeek: A = a player's bank. Returns that game's WISH, as it was saved.
+        SUBROUTINE
+DuelPeek
+        sta $3E
+        ldy $F000+CTX_AT+WISH-LFSR
+        lda curslice
+        sta $3F
+        tya
+        rts
+
         SUBROUTINE
 DuelSave
         lda WBANK

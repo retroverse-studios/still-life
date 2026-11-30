@@ -150,7 +150,18 @@ What changed from the design above, as the measurements came in:
 
 Every lab-kit cartridge, Many Worlds too, shows one frame of 260 lines at frame 51 in the 6502.ts checker. It is not the duel's, and is left for the kit.
 
-Still to do, stage 3: the meter, the gliders, the R-pentomino, the end of a duel and its winner, one colour for both wells, and the sounds. Then stage 4: the web player's keys for the second stick, and the page.
+Stages 3 and 4 followed the same day: the meter, gliders, the R-pentomino, the end and its winner, one colour for both wells, a burst of noise when an attack lands, the web player's keys for the second stick (Stellerator's own: I, J, K, L and B), the manual and the page. Released as version 1.1, release candidate 1. The duel's own work is in slice 9, `src/rooms/duel.inc`.
+
+Rules the cartridge settled, now in the Python duel too:
+
+- **An attack lands as its target's turn begins**, on the frame that brings their game in, when nothing else moves. The other player's game is in RAM until then.
+- **A glider waits** until the falling piece is down to row 5 or a column clear of the glider's corner, and until Life's next move is at least 10 ticks off, so the cartridge can work it out again with the glider in. (Waiting for row 5 alone let a player who drops at once dodge every glider.)
+- **One of each kind can wait.** A glider or an R sent while one of the same kind waits for that well is lost.
+- **The first to top out loses**, whatever the scores. No draws.
+- **The colour**: grey at the end, white while either well flashes for a level, red while either has a live cell in its top four rows, else the higher level's. Each game keeps its wish in its own bytes, as it was when its turn ended.
+- **No level-up tune in the duel.** Two games taking turns would chop it to pieces.
+
+Each game has four bytes the one-player game does not: rows 16 and 17 of LL and LH, which a 16-row well leaves free: the meter, attacks sent, the warning, and the colour wish.
 
 ## Order of work
 

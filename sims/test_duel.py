@@ -28,57 +28,59 @@ def test_points_send_a_glider_away_from_the_crowd():
     d = Duel(3)
     rival = d.games[1]
     rival.cells = {(8, 15), (9, 15), (8, 14), (9, 14)}       # a block on the right
-    rival.piece = None                                       # nothing falling in the way
     d.games[0].score += 40
     d.tick(0)
+    assert d.pend_glider[1] and d.meter[0] == 0 and d.sent[0] == 1
+    rival.py = 6                                             # the rival's piece well down
+    d.turn_start(1)                                          # it lands as the rival's turn begins
     glider = {(x, y + 1) for x, y in DOWN_RIGHT}             # top left, heading down and right
     assert glider <= rival.cells, sorted(rival.cells)
-    assert d.warning[1] == "GLIDER!" and d.meter[0] == 0 and d.sent[0] == 1
+    assert d.warning[1] == "GLIDER!" and not d.pend_glider[1]
     assert all(y >= 1 for _, y in glider)                    # never in the top row
     assert d.colour() == DANGER_COLOUR                       # it lands in the red rows
-    # It travels down and across.
-    cells = set(glider)
+    cells = set(glider)                                      # it travels down and across
     for _ in range(4):
         cells = step(cells, "CONWAY", W2, H2)
     assert cells == {(x + 1, y + 1) for x, y in glider}
-    # The other way when the crowd is on the left.
-    d = Duel(3)
+    d = Duel(3)                                              # the other way, crowd on the left
     d.games[1].cells = {(0, 15), (1, 15), (0, 14), (1, 14)}
     assert d.glider_cells(1) == {(x + W2 - 3, y + 1) for x, y in DOWN_LEFT}
 
 
-def test_a_glider_waits_for_the_falling_piece():
+def test_a_glider_waits():
     d = Duel(3)
     g = d.games[1]
-    g.piece, g.rot, g.px, g.py = "O", 0, 1, 1                # right where the glider would go
-    d.pending[1].append("glider")
+    d.pend_glider[1] = True
+    g.py = 1                                                 # the piece still near the top
     d._deliver(1)
-    assert d.pending[1] == ["glider"] and not g.cells
+    assert d.pend_glider[1] and not g.cells
     g.py = 10
+    g._gen = g.gen[g.level] - 3                              # Life about to move
     d._deliver(1)
-    assert not d.pending[1] and len(g.cells) == 5
+    assert d.pend_glider[1] and not g.cells
+    g._gen = 0
+    d._deliver(1)
+    assert not d.pend_glider[1] and len(g.cells) == 5
 
 
 def test_every_third_attack_is_the_r():
     d = Duel(3)
-    for g in d.games:
-        g.piece = None
     for _ in range(3):
         d.games[0].score += 40
         d.tick(0)
-    assert d.sent[0] == 3 and d.games[1].next == "R" and d.warning[1] == "R NEXT!"
+    assert d.sent[0] == 0 and d.pend_r[1] and d.pend_glider[1]
+    d.turn_start(1)
+    assert d.games[1].next == "R" and d.warning[1] == "R NEXT!" and not d.pend_r[1]
 
 
 def test_the_first_to_top_out_loses():
     d = Duel(3)
+    d.games[0].score = 500                                   # however many points they have
     d.games[0].over = True
     d.tick(0)
     assert d.winner == 1 and d.colour() == OVER_COLOUR
-    d = Duel(3)
-    d.games[0].score, d.games[1].score = 10, 20
-    d.games[0].over = d.games[1].over = True
-    d.tick(0)
-    assert d.winner == 1
+    d.tick(1)                                                # and nothing moves after
+    assert d.games[1].pieces == 0
 
 
 def test_no_attacks_when_the_meter_is_off():

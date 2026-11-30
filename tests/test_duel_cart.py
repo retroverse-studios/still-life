@@ -11,7 +11,10 @@ two wells must match the Python picture dot for dot.
 
     python3 tests/test_duel_cart.py [frames per run]
 
-Not yet here: the meter, the attacks and the winner (the duel's stage 3).
+Attacks are made to happen: a run gives the left player's meter 39 points at
+frame 150, and at frame 400 sends a glider to the right well and the R to
+the left. Every frame of play the colour must match too, and when the duel
+ends, the words under both wells.
 """
 import random
 import sys
@@ -25,7 +28,9 @@ from spells import pushes                                  # noqa: E402
 
 SL_DPLAY = 6
 CTX_AT = 0x300
-WELL_ROWS = 68                                             # the wells and the floor; the words come later
+ROWS = 80
+DSTATE1 = None                                             # set from the symbols
+COLUP0 = 6
 
 
 class DuelCart(Cart):
@@ -74,6 +79,18 @@ class DuelCart(Cart):
         off = (self.sym[name] + i) - self.sym["LFSR"]
         return self.m.e3ram[player + 1][CTX_AT + off]
 
+    def set_zz(self, player, name, value, i=0):
+        if player == self.active():
+            self.m.ram[(self.sym[name] + i) & 0x7F] = value
+        else:
+            self.m.e3ram[player + 1][CTX_AT + (self.sym[name] + i) - self.sym["LFSR"]] = value
+
+    def dstate(self):
+        return self.z("pDH", 1)
+
+    def set_dstate(self, v):
+        self.m.ram[(self.sym["pDH"] + 1) & 0x7F] = v
+
     def cells_of(self, player):
         out = set()
         for y in range(dm.H2):
@@ -88,7 +105,7 @@ class DuelCart(Cart):
         return (self.zz(player, "JOB") == 0 and not any(self.zz(player, "DIRTY", i) for i in range(3))
                 and not self.zz(player, "TDIRTY") and not self.zz(player, "TDIRTY", 1))
 
-    def differences_of(self, player, g):
+    def differences_of(self, player, g, d):
         bad = []
 
         def check(what, cart, model):
@@ -104,13 +121,22 @@ class DuelCart(Cart):
         check("pieces", self.bcd_of(player, "PIECES"), g.pieces)
         check("gens", self.bcd_of(player, "GENS"), g.gens)
         check("over", bool(self.zz(player, "FLAGS") & 1), g.over)
-        if not g.over:
+        if not g.over and d.winner is None:
             check("settle", self.zz(player, "SETTLE"), g.settle)
+        check("meter", self.zz(player, "LL", 16), d.meter[player])
+        check("sent", self.zz(player, "LL", 17) & 0x7F, d.sent[player])
+        warn = self.zz(player, "LH", 16)
+        check("warn", (warn & 0x7F, "R NEXT!" if warn & 0x80 else "GLIDER!" if warn else ""),
+              (d.warn[player], d.warning[player]))
+        ds = self.dstate()
+        check("glider waiting", bool(ds & (4 << player)), d.pend_glider[player])
+        check("R waiting", bool(ds & (16 << player)), d.pend_r[player])
+        check("topped out", bool(ds & (1 << player)), d.winner == 1 - player)
         return bad
 
-    def wells(self):
+    def screen(self):
         lit = self.picture()
-        return [[1 if (x, y) in lit else 0 for x in range(96)] for y in range(WELL_ROWS)]
+        return [[1 if (x, y) in lit else 0 for x in range(96)] for y in range(ROWS)]
 
 
 def stick_input(push):
@@ -121,29 +147,51 @@ def stick_input(push):
 
 def run(c, game, rule, frames, results):
     c.start_duel(game, rule)
-    d = dm.Duel(game, rule, glider_points=None, ends=False)
+    d = dm.Duel(game, rule)
     src = [pushes(random.Random(game * 7 + k)) for k in (0, 1)]
-    looks = 0
+    looks = colours = 0
+    end = None
+    was = c.active()
     for f in range(frames):
+        if f == 150:                                   # the left player's meter, one point short
+            c.set_zz(0, "LL", 39, 16)
+            c.set_zz(0, "TDIRTY", c.zz(0, "TDIRTY", 1) | 0x08, 1)   # and its line drawn again
+            d.meter[0] = 39
+        if f == 400:                                   # a glider for the right, the R for the left
+            c.set_dstate(c.dstate() | 0x08 | 0x10)
+            d.pend_glider[1] = d.pend_r[0] = True
         p = [next(src[0]), next(src[1])]
+        before = d.colour()
         c.frame(stick=p[0]["stick"], fire=p[0]["fire"], stick1=p[1]["stick"], fire1=p[1]["fire"])
+        bad = []
         if c.mover is not None:
+            if c.m.tia[COLUP0] != before:
+                bad.append(("colour", "$%02X" % c.m.tia[COLUP0], "$%02X" % before))
+            colours += 1
             d.tick(c.mover, stick_input(p[c.mover]))
-        bad = c.differences_of(0, d.games[0]) + c.differences_of(1, d.games[1])
-        if not bad and all(c.idle_of(i) and not d.games[i].settle for i in (0, 1)):
-            want = duel_render(d)[:WELL_ROWS]
-            got = c.wells()
+        if c.active() != was:                          # a turn began: attacks land
+            was = c.active()
+            d.turn_start(was)
+        bad += c.differences_of(0, d.games[0], d) + c.differences_of(1, d.games[1], d)
+        if not bad and all(c.idle_of(i) for i in (0, 1)) and (d.over or not any(g.settle for g in d.games)):
+            want, got = duel_render(d), c.screen()
+            if d.over and end is None:
+                end = f
             if want != got:
-                dots = [(x, y) for y in range(WELL_ROWS) for x in range(96) if want[y][x] != got[y][x]]
-                bad = [("picture", len(dots), dots[:10])]
-            looks += 1
+                if not d.over or f - end > 200:        # the end's words take a turn each to appear
+                    dots = [(x, y) for y in range(ROWS) for x in range(96) if want[y][x] != got[y][x]]
+                    bad = [("picture", len(dots), dots[:10])]
+            else:
+                looks += 1
+                if d.over:
+                    break
         if bad:
             results.append((False, f"duel {rule} game {game}: frame {f} differs: {bad[:3]}"))
             return
-        if any(g.over for g in d.games):         # the end of a duel is stage 3: stop at the first
-            break
-    results.append((True, f"duel {rule} game {game}: {f + 1} frames match, {looks} pictures compared, "
-                    f"pieces {[g.pieces for g in d.games]}, scores {[g.score for g in d.games]}"))
+    landed = [len(x) for x in d.landed]
+    results.append((d.over, f"duel {rule} game {game}: {f + 1} frames match, {looks} pictures and {colours} colours "
+                    f"compared, attacks landed {landed}, winner {'none' if d.winner is None else 'left right'.split()[d.winner]}, "
+                    f"scores {[g.score for g in d.games]}"))
 
 
 def main():

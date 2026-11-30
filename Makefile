@@ -3,7 +3,7 @@
 # The framework is the lab kit, copied into kit/: see kit/KIT.md.
 
 NAME     := still-life
-VERSION  := 1.0-rc1
+VERSION  := 1.1-rc1
 KIT      := kit
 ROM      := build/$(NAME).bin
 GEN      := build/gen
@@ -11,7 +11,7 @@ DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines
 PY       := PYTHONDONTWRITEBYTECODE=1 python3
 SRC      := $(wildcard src/*.asm src/*.inc src/rooms/*.inc $(KIT)/src/*.inc)
 KITGEN   := $(GEN)/font.inc $(GEN)/dither.inc $(GEN)/squares.inc
-OURGEN   := $(GEN)/play_tables.inc $(GEN)/engine_tables.inc $(GEN)/title_tables.inc $(GEN)/draw_tables.inc $(GEN)/duel_play_tables.inc
+OURGEN   := $(GEN)/play_tables.inc $(GEN)/engine_tables.inc $(GEN)/title_tables.inc $(GEN)/draw_tables.inc $(GEN)/duel_play_tables.inc $(GEN)/duel_tables.inc
 DUELGEN  := $(GEN)/duel_play.inc $(GEN)/duel_engine.inc $(GEN)/duel_draw.inc
 
 all: $(ROM)
@@ -43,7 +43,7 @@ test: $(ROM)
 	cd sims && $(PY) test_model.py
 	cd sims && $(PY) test_duel.py
 	$(PY) tests/test_game.py 1200
-	$(PY) tests/test_duel_cart.py 1200
+	$(PY) tests/test_duel_cart.py 3000
 
 # The landing page's screenshots, played from the cartridge: docs/img/*.png
 shots: $(ROM)

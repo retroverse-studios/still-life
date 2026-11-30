@@ -185,7 +185,41 @@ def main():
     c.frames(60)
     save("over", tv(c), f"pieces {g.pieces}, score {g.score}")
 
+    duel_shot(save)
     print(f"{len(made)} pictures in docs/img/: {', '.join(made)}")
+
+
+def duel_shot(save):
+    """The duel: two computer players, a glider sent to the right well, and the
+    picture taken while its warning shows, with both wells drawn."""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    from test_duel_cart import DuelCart, dm, stick_input
+    c = DuelCart()
+    c.start_duel(77, "CONWAY")
+    d = dm.Duel(77, "CONWAY")
+    who = [dm.Careful(4), dm.Careful(6)]
+    was = c.active()
+    for f in range(4000):
+        if f == 500:
+            c.set_dstate(c.dstate() | 0x08)          # a glider for the right well
+            d.pend_glider[1] = True
+        pushes = [dm.Careful.push(who[i], d.games[i]) if c.active() == i else {} for i in (0, 1)]
+        p = [dict(stick="L" * pu.get("left", 0) + "R" * pu.get("right", 0) + "U" * pu.get("hard", 0)
+                  + "D" * pu.get("soft", 0), fire=pu.get("rotate", False)) for pu in pushes]
+        c.frame(stick=p[0]["stick"], fire=p[0]["fire"], stick1=p[1]["stick"], fire1=p[1]["fire"])
+        if c.mover is not None:
+            d.tick(c.mover, stick_input(p[c.mover]))
+        if c.active() != was:
+            was = c.active()
+            d.turn_start(was)
+        if (d.warning[1] == "GLIDER!" and all(c.idle_of(i) for i in (0, 1))
+                and min(len(g.cells) for g in d.games) >= 4):
+            save("duel", tv(c), f"frame {f}, scores {[g.score for g in d.games]}")
+            return
+        if d.over:
+            break
+    raise SystemExit(f"the duel never got the picture wanted: frame {f}, landed {d.landed}, over {d.over}, "
+                     f"cells {[len(g.cells) for g in d.games]}")
 
 
 if __name__ == "__main__":
