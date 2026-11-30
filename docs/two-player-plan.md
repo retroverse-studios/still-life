@@ -67,9 +67,57 @@ These need measuring before any code is written.
 - **RAM.** The engine's six planes take 216 bytes for one well. Two wells take 432, which still fits in the 1K bank they use now.
 - **ROM.** Only 6 of the 16 slices are used. Space is not the problem. Time is.
 
+## The Python duel, built 2026-11-30
+
+![A duel in the Python version](img/duel-python.png)
+
+```
+cd sims
+python3 duel_play.py                 two players on one keyboard
+python3 duel_play.py --cpu           you against the computer, on the right
+python3 duel_play.py --glider 25     a smaller meter, more attacks
+python3 test_duel.py                 eight checks on the rules
+python3 duel_experiment.py           the computer against itself
+```
+
+| | Left player | Right player |
+| --- | --- | --- |
+| Move | A, D | Left, right |
+| Turn | F or G | Return or / |
+| Drop | W | Up |
+| Fall faster | S | Down |
+
+P pauses, R plays the same duel again, N starts a new one, Q quits.
+
+| File | What it is |
+| --- | --- |
+| `duel_model.py` | The rule book: two games on one clock, the meter, the attacks, the winner, the colour, and the computer player |
+| `duel_screen.py` | The picture, as in the mock-up |
+| `duel_play.py` | The window |
+| `test_duel.py` | The checks, run by `make test` |
+| `duel_experiment.py` | The computer against itself |
+
+The rules as built: 40 points fill the meter. A glider lands in the top corner away from the rival's crowd, heading down towards it, in rows 1 to 3, so the screen turns red. It waits while the rival's falling piece is within a cell of where it would go, because a birth on the piece would land it at the top. Every third attack is an R-pentomino as the rival's next piece. Under each well, the meter shows as ten cells, and a warning replaces it for a second and a half when something lands.
+
+What the computer against itself showed:
+
+| Meter | Median duel | Attacks a duel | Duels ending within 10 s of an attack |
+| --- | --- | --- | --- |
+| No attacks | 23 s | 0 | 0 of 30 |
+| 60 points | 20 s | 0.8 | 10 of 30 |
+| 40 points | 19 s | 1.2 | 15 of 30 |
+| 25 points | 17 s | 1.8 | 22 of 30 |
+
+This says less than hoped. The computer player is poor at the clock: it tops out in about 30 pieces whatever it does, and a player that drops at once lasts no longer than one that waits. Two things are worth keeping:
+
+- **The duel's well is much harder.** The same player lasts about half as many pieces in 10 by 16 as in 12 by 18. The duel may need slower speeds than the game alone.
+- **Attacks end duels.** At 40 points, half the duels ended within ten seconds of an attack landing. With players this weak that may be coincidence. With people it needs watching.
+
+So the next step is people playing it, not more experiments.
+
 ## Order of work
 
-1. **Python first, as before.** A duel in `sims/`: two games side by side on one clock, the gliders, two players on one keyboard (WASD and the arrows). Play it. Then run the careful player against itself with different meter sizes, to see whether attacks decide games or just annoy.
+1. **Python first, as before.** Built: see above. A duel in `sims/`: two games side by side on one clock, the gliders, two players on one keyboard (WASD and the arrows). Play it. Then run the careful player against itself with different meter sizes, to see whether attacks decide games or just annoy.
 2. **Measure the cartridge.** Frames per generation now, and the cost of copying a player in and out of zero page.
 3. **Draw it.** The two-well picture, drawn by the cartridge, checked dot for dot against the Python picture.
 4. **Play it.** The second joystick, both wells on the clock, the gliders, the winner.

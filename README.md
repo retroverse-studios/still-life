@@ -15,6 +15,7 @@ make            build/still-life.bin, 32K, cartridge type 3E
 make run        play it in Stella
 make test       every check
 make play       the Python version, in a window
+make duel       the two-player duel, Python only so far (ARGS="--cpu" to play the computer)
 make shots      the landing page's screenshots, played from the cartridge
 make release    copy the ROM to downloads/ for the web player
 ```

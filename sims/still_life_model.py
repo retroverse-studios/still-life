@@ -49,8 +49,8 @@ DANGER_ROWS = 4
 assert not {FLASH_COLOUR, DANGER_COLOUR, OVER_COLOUR} & set(LEVEL_COLOUR)
 
 
-def step(cells, rule="CONWAY"):
-    """One generation inside the well. The walls and floor are dead."""
+def step(cells, rule="CONWAY", w=W, h=H):
+    """One generation inside a well w by h. The walls and floor are dead."""
     born, stay = RULES[rule]
     n = {}
     for (x, y) in cells:
@@ -60,7 +60,7 @@ def step(cells, rule="CONWAY"):
                     c = (x + dx, y + dy)
                     n[c] = n.get(c, 0) + 1
     out = {c for c, k in n.items()
-           if k in (stay if c in cells else born) and 0 <= c[0] < W and 0 <= c[1] < H}
+           if k in (stay if c in cells else born) and 0 <= c[0] < w and 0 <= c[1] < h}
     if 0 in stay:
         out |= {c for c in cells if c not in n}
     return out
@@ -144,9 +144,9 @@ def components(cells):
     return out
 
 
-def still_lifes(cells, rule="CONWAY"):
+def still_lifes(cells, rule="CONWAY", w=W, h=H):
     """The groups that the next generation leaves exactly as they are."""
-    nxt = step(cells, rule)
+    nxt = step(cells, rule, w, h)
     out = []
     for comp in components(cells):
         hood = {(x + dx, y + dy) for (x, y) in comp for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
@@ -198,8 +198,9 @@ NAMES = {canonical(cells): name for name, cells in SHAPES}
 class Game:
     """One game. Call frame() sixty times a second with what the stick is doing."""
 
-    def __init__(self, seed=1, mode="clock", rule="CONWAY", held=()):
+    def __init__(self, seed=1, mode="clock", rule="CONWAY", held=(), w=W, h=H):
         assert mode in MODES and rule in RULES
+        self.w, self.h = w, h       # the well; the cartridge's one-player well is W by H
         self.seed = seed
         self.mode = mode
         self.rule = rule
@@ -255,7 +256,7 @@ class Game:
     def _fits(self, rot, px, py):
         for x, y in PIECES[self.piece][rot]:
             cx, cy = x + px, y + py
-            if not (0 <= cx < W and cy < H) or (cx, cy) in self.cells:
+            if not (0 <= cx < self.w and cy < self.h) or (cx, cy) in self.cells:
                 return False
         return True
 
@@ -264,7 +265,7 @@ class Game:
         self.next = self._pick()
         self.rot = 0
         width = max(x for x, y in PIECES[self.piece][0]) + 1
-        self.px = (W - width) // 2
+        self.px = (self.w - width) // 2
         self.py = 0
         self._fall = 0
         if not self._fits(self.rot, self.px, self.py):
@@ -285,7 +286,7 @@ class Game:
     # --- landing, Life and the score
 
     def _holds(self):
-        return still_lifes(self.cells, self.rule)
+        return still_lifes(self.cells, self.rule, self.w, self.h)
 
     def _lock(self):
         self.cells |= self.piece_cells()
@@ -295,7 +296,7 @@ class Game:
         self.landed += 1
 
     def _life(self):
-        self.cells = step(self.cells, self.rule)
+        self.cells = step(self.cells, self.rule, self.w, self.h)
         self.gens = (self.gens + 1) % 10000
 
     def _settled(self):

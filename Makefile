@@ -35,6 +35,7 @@ $(ROM): $(SRC) $(KITGEN) $(OURGEN)
 test: $(ROM)
 	$(PY) $(KIT)/tools/vendor.py --check .
 	cd sims && $(PY) test_model.py
+	cd sims && $(PY) test_duel.py
 	$(PY) tests/test_game.py 1200
 
 # The landing page's screenshots, played from the cartridge: docs/img/*.png
@@ -59,4 +60,8 @@ run: $(ROM)
 play:
 	cd sims && python3 play.py
 
-.PHONY: all test shots release profile run play
+# The two-player duel, Python only so far: make duel ARGS="--cpu"
+duel:
+	cd sims && python3 duel_play.py $(ARGS)
+
+.PHONY: all test shots release profile run play duel
