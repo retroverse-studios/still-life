@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Still Life: falling blocks that obey the Game of Life, for the Atari 2600</title>
+<meta name="description" content="Still Life is a falling block game for the Atari 2600 where every piece that lands comes alive and obeys Conway's Game of Life. Play it in the browser, download the ROM, read the source.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2308080e'/%3E%3Crect x='5' y='5' width='10' height='10' fill='%236fd26f'/%3E%3Crect x='17' y='5' width='10' height='10' fill='%236fd26f'/%3E%3Crect x='5' y='17' width='10' height='10' fill='%236fd26f'/%3E%3Crect x='17' y='17' width='10' height='10' fill='%236fd26f'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08080e; --panel:#0e0e18; --line:#22223a;
+  --cell:#6fd26f; --gold:#f0a030; --red:#e0503c;
+  --body:#c9c9d9; --dim:#8a8aa8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--body);font-family:'VT323',monospace;font-size:1.35rem;line-height:1.45}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 1px,transparent 1px 3px)}
+.container{max-width:1080px;margin:0 auto;padding:0 1.25rem}
+a{color:var(--gold);text-decoration:none}
+a:hover{text-decoration:underline}
+code{font-family:inherit;color:var(--cell)}
+
+.nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(8,8,14,.93);z-index:10}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1.25rem;flex-wrap:wrap;gap:.4rem}
+.wordmark{font-family:'Press Start 2P',monospace;font-size:.8rem;color:var(--cell)}
+.nav-links a{margin-left:1.3rem;color:var(--body)}
+.nav-links a:hover{color:var(--gold)}
+
+.hero{padding:3.2rem 0 2.4rem}
+.hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:3rem;align-items:center}
+.eyebrow{color:var(--dim);letter-spacing:.18em;text-transform:uppercase;font-size:1.05rem}
+h1{font-family:'Press Start 2P',monospace;font-size:2.6rem;line-height:1.3;margin:.8rem 0;color:var(--cell);
+   text-shadow:0 0 18px rgba(111,210,111,.45),0 0 2px rgba(111,210,111,.9)}
+.tagline{font-family:'Press Start 2P',monospace;color:var(--gold);font-size:.72rem;line-height:1.9;margin:0 0 1rem;letter-spacing:.04em}
+.sub{font-size:1.4rem;max-width:34rem}
+.sub em{font-style:normal;color:var(--cell)}
+.sub + .sub{margin-top:.8rem}
+.cta-row{display:flex;flex-wrap:wrap;gap:.9rem;margin:1.6rem 0 .8rem}
+.btn{display:inline-block;padding:.65rem 1.15rem;border:2px solid var(--cell);color:var(--cell);
+     font-family:'VT323',monospace;font-size:1.25rem;letter-spacing:.03em}
+.btn:hover{background:var(--cell);color:#031003;text-decoration:none;box-shadow:0 0 18px rgba(111,210,111,.45)}
+.btn-ghost{border-color:var(--line);color:var(--body)}
+.btn-ghost:hover{background:var(--panel);color:var(--gold);border-color:var(--gold);box-shadow:none}
+.facts{color:var(--dim);font-size:1.1rem}
+.facts span{margin-right:1.2rem;white-space:nowrap}
+
+.tv{background:#17171f;border-radius:22px;padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.75),inset 0 0 0 2px #26263a;transform:rotate(1.2deg)}
+.tv canvas{display:block;width:100%;height:auto;aspect-ratio:6/5;image-rendering:pixelated;background:#000;border-radius:10px;
+  box-shadow:0 0 28px rgba(111,210,111,.18)}
+.tv-note{color:var(--dim);font-size:1.05rem;margin-top:.9rem;text-align:center}
+
+.shout{background:var(--cell);color:#031003;font-family:'Press Start 2P',monospace;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase}
+.shout-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.6rem 2rem;padding:.9rem 1.25rem}
+
+h2{font-family:'Press Start 2P',monospace;color:var(--gold);font-size:1rem;margin:0 0 1.4rem;line-height:1.6}
+section{padding:2.8rem 0;border-top:1px solid var(--line)}
+section p{max-width:46rem}
+section p + p{margin-top:.8rem}
+.pitch{border-top:0}
+.pitch-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
+.pitch-grid p{max-width:none;margin:0}
+.pitch-grid b{color:var(--cell);font-weight:normal;display:block;font-size:1.5rem;margin-bottom:.3rem}
+
+.player{width:100%;height:min(82vh,780px);border:1px solid var(--line);background:#000;display:block}
+.player-note{color:var(--dim);font-size:1.15rem;margin-top:.7rem}
+
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.1rem}
+.game{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--cell);padding:0 0 1.1rem;display:flex;flex-direction:column}
+.game.alt{border-top-color:var(--gold)}
+.game.bad{border-top-color:var(--red)}
+.game img{display:block;width:100%;height:auto;image-rendering:pixelated;border-bottom:1px solid var(--line)}
+.game .num{font-family:'Press Start 2P',monospace;font-size:.65rem;color:var(--dim);margin:1rem 1.2rem 0}
+.game h3{font-family:'Press Start 2P',monospace;font-size:.8rem;line-height:1.5;margin:.5rem 1.2rem .3rem;color:var(--body)}
+.game p{font-size:1.2rem;margin:0 1.2rem}
+
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.1rem;margin-top:1.3rem}
+.legend div{background:var(--panel);border:1px solid var(--line);padding:1rem 1.1rem;display:flex;gap:1rem;align-items:center}
+.legend svg{flex:none;width:36px;height:36px}
+
+.rule{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.1rem;margin-top:1.3rem}
+.rule div{background:var(--panel);border:1px solid var(--line);padding:1.1rem 1.2rem}
+.rule b{font-family:'Press Start 2P',monospace;font-size:1.1rem;color:var(--cell);display:block;margin-bottom:.6rem;font-weight:normal}
+.rule.three b{font-size:.8rem;line-height:1.7}
+.rule.three i{font-style:normal;color:var(--gold)}
+
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.1rem}
+.feat .f{background:var(--panel);border:1px solid var(--line);padding:1rem 1.1rem}
+.feat .f b{display:block;color:var(--body);font-size:1.3rem;margin-bottom:.25rem;font-weight:normal}
+.feat .f span{color:var(--dim);font-size:1.15rem}
+
+.names{display:flex;flex-wrap:wrap;gap:.5rem .6rem;margin-top:1.1rem}
+.names span{border:1px solid var(--line);padding:.1rem .55rem;color:var(--cell);font-size:1.15rem}
+
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1.1rem}
+.dl a{display:block;background:var(--panel);border:1px solid var(--line);padding:1rem 1.1rem;color:var(--body)}
+.dl a:hover{border-color:var(--gold);text-decoration:none}
+.dl a b{display:block;color:var(--gold);font-size:1.35rem;font-weight:normal;margin-bottom:.2rem}
+.dl a span{color:var(--dim);font-size:1.1rem}
+
+.thanks{display:grid;grid-template-columns:1fr 1fr;gap:1.1rem}
+.thanks div{background:var(--panel);border:1px solid var(--line);padding:1.1rem 1.2rem}
+.thanks b{font-family:'Press Start 2P',monospace;font-size:.75rem;line-height:1.7;color:var(--gold);display:block;margin-bottom:.5rem;font-weight:normal}
+
+.footer{border-top:1px solid var(--line);padding:1.6rem 0 2.4rem;color:var(--dim);font-size:1.1rem}
+.footer a{color:var(--dim);text-decoration:underline}
+.footer p{margin:.3rem 0}
+
+@media (max-width:820px){
+  .hero-grid{grid-template-columns:1fr}
+  .pitch-grid,.thanks{grid-template-columns:1fr}
+  .tv{max-width:28rem;margin:0 auto;transform:none}
+  h1{font-size:1.9rem}
+  .nav-links a{margin-left:.9rem}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body id="top">
+
+<nav class="nav">
+  <div class="container nav-inner">
+    <a class="wordmark" href="#top">STILL LIFE</a>
+    <div class="nav-links">
+      <a href="#play">Play</a>
+      <a href="#screens">Screens</a>
+      <a href="#rule">The rule</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/retroverse-studios/still-life">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="container hero-grid">
+    <div>
+      <p class="eyebrow">RetroVerse Studios presents, for the Atari&reg; 2600</p>
+      <h1>STILL<br>LIFE</h1>
+      <p class="tagline">THE BLOCKS ARE ALIVE.<br>KEEP THEM STILL.</p>
+      <p class="sub">
+        Every falling block game you ever played had the same law: fill a line and it goes away.
+        <em>Forget it.</em> Here there are no lines. The moment a piece lands, it comes alive,
+        and it answers to the most famous rule in computing: <em>B3/S23</em>, Conway's Game of Life.
+      </p>
+      <p class="sub">
+        Squares sit tight. Loose ends wither. A careless T boils up the well like a fever.
+        Build shapes that hold still and they pay you on every landing. Build them too high and they bury you.
+      </p>
+      <div class="cta-row">
+        <a class="btn" href="#play">&#9654; Play it now</a>
+        <a class="btn btn-ghost" href="downloads/still-life.bin" download>&#9660; Download the ROM</a>
+      </div>
+      <p class="facts">
+        <span>32K cartridge, type 3E</span>
+        <span>NTSC</span>
+        <span>1 player</span>
+        <span>999 numbered games</span>
+      </p>
+    </div>
+    <div>
+      <div class="tv"><canvas id="attract" width="96" height="80" aria-label="A game of Still Life playing itself: pieces fall into a well, land, and change by the Game of Life"></canvas></div>
+      <p class="tv-note">This page playing the rule by itself, drawn the way the cartridge draws it, colours and all.</p>
+    </div>
+  </div>
+</header>
+
+<div class="shout">
+  <div class="container shout-row">
+    <span>Blocks that live and die!</span>
+    <span>Three laws of life!</span>
+    <span>999 games to share!</span>
+    <span>No processor in the cartridge!</span>
+  </div>
+</div>
+
+<section class="pitch">
+  <div class="container pitch-grid">
+    <p><b>Two great ideas. One well.</b> Falling blocks came from Alexey Pajitnov in 1984. The Game of Life came from John Conway in 1970. Both have run on the 2600 before, but never in the same cartridge that we could find. In Still Life, the pieces you stack are the cells that Life rules.</p>
+    <p><b>Greed is the game.</b> Every point comes from a shape that is alive and holding still. Every shape that is alive and holding still is one step nearer the top. Kill everything and you score nothing. Keep a garden and you score on every landing, until the garden kills you.</p>
+    <p><b>Learn the shapes.</b> The block. The beehive. The loaf, the boat, the pond. Make one and the cartridge calls it by name, the names Life's fans have used for fifty years. Thirteen of them are waiting to be found.</p>
+  </div>
+</section>
+
+<section id="play">
+  <div class="container">
+    <h2>PLAY IT RIGHT HERE</h2>
+    <iframe class="player" src="play/" title="Still Life in an Atari 2600 emulator" allow="fullscreen; gamepad"></iframe>
+    <p class="player-note">
+      Press POWER ON, then click the picture. Arrows move the piece, Space turns it, up drops it and down hurries it.
+      On the title, up and down choose a line and left and right change it. The emulator is
+      <a href="https://github.com/6502ts/6502.ts">Stellerator</a>, by Christian Speckner.
+    </p>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="container">
+    <h2>ACTUAL GAME SCREENS</h2>
+    <div class="games">
+      <div class="game">
+        <img src="docs/img/conway.png" width="640" height="424" alt="A well with five squares spread through it and a falling piece near the top. The panel says SCORE 000516, BLOCK, +016" loading="lazy">
+        <p class="num">CONWAY, LAND</p>
+        <h3>A GARDEN</h3>
+        <p>Solid squares are cells that hold. Every one of them scores when the next piece lands. The panel names the newest shape and what the landing paid.</p>
+      </div>
+      <div class="game">
+        <img src="docs/img/boiling.png" width="640" height="424" alt="A well full of hollow cells in loose ragged groups, with a piece falling at the top" loading="lazy">
+        <p class="num">CONWAY, LAND</p>
+        <h3>A WELL ON THE BOIL</h3>
+        <p>Hollow squares are still changing. A bad landing sets off a chain that spreads, dies back and spreads again, and you have to play on top of it.</p>
+      </div>
+      <div class="game">
+        <img src="docs/img/clock.png" width="640" height="424" alt="An early game on the clock: a few cells on the floor and a piece falling" loading="lazy">
+        <p class="num">CONWAY, CLOCK</p>
+        <h3>ON THE CLOCK</h3>
+        <p>In CLOCK, Life moves on a timer while the piece is still falling, and the timer gets faster. In LAND, Life moves one generation each time a piece lands: slower, and more of a puzzle.</p>
+      </div>
+      <div class="game alt">
+        <img src="docs/img/maze.png" width="640" height="424" alt="A well filled with long winding corridors of cells under the MAZE rule" loading="lazy">
+        <p class="num">B3/S12345</p>
+        <h3>MAZE</h3>
+        <p>Cells almost never die, so the well grows corridors. You are not keeping things alive here. You are keeping them down.</p>
+      </div>
+      <div class="game alt">
+        <img src="docs/img/cities.png" width="640" height="424" alt="A well packed with blocky cells in streets and squares under the CITIES rule" loading="lazy">
+        <p class="num">B45678/S2345</p>
+        <h3>CITIES</h3>
+        <p>Crowds are born and stragglers die. Pieces fuse into blocks of streets, and the well fills from the floor like a town.</p>
+      </div>
+      <div class="game bad">
+        <img src="docs/img/danger.png" width="640" height="424" alt="The whole screen in red: cells piled close to the dotted line at the top of the well" loading="lazy">
+        <p class="num">RED ALERT</p>
+        <h3>TOO CLOSE TO THE TOP</h3>
+        <p>When a live cell gets within four rows of the top, the whole screen turns red. It stays red until Life or you bring the pile down.</p>
+      </div>
+      <div class="game bad">
+        <img src="docs/img/over.png" width="640" height="424" alt="In grey, a tower of cells reaching the top of the well and the words GAME OVER, FIRE:AGAIN" loading="lazy">
+        <p class="num">THE END</p>
+        <h3>GAME OVER</h3>
+        <p>A live cell in the top row and it is over, and the well goes grey. Drop every piece down the middle and that takes about nine pieces.</p>
+      </div>
+    </div>
+    <div class="legend">
+      <div><svg viewBox="0 0 3 3" shape-rendering="crispEdges"><rect width="3" height="3" fill="#6fd26f"/></svg><span>Holding still. It scores.</span></div>
+      <div><svg viewBox="0 0 3 3" shape-rendering="crispEdges"><path d="M0 0h3v3H0zM1 1v1h1V1z" fill="#6fd26f" fill-rule="evenodd"/></svg><span>Alive and still changing.</span></div>
+      <div><svg viewBox="0 0 3 3" shape-rendering="crispEdges"><path d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM0 2h1v1H0zM2 2h1v1H2z" fill="#6fd26f"/></svg><span>The falling piece. Not alive until it lands.</span></div>
+      <div><svg viewBox="0 0 6 3" shape-rendering="crispEdges"><path d="M0 1h1v1H0zM2 1h1v1H2zM4 1h1v1H4z" fill="#6fd26f"/></svg><span>The top row. A live cell here ends the game.</span></div>
+    </div>
+    <p class="player-note" style="margin-top:1.2rem">Every screen above came out of the cartridge, played by a script in a cycle-exact model of the console's 6507.</p>
+  </div>
+</section>
+
+<section id="rule">
+  <div class="container">
+    <h2>THE LAW OF THE WELL: B3/S23</h2>
+    <p>It is the whole rule of the Game of Life, written the way the people who study it write it. Every cell has eight neighbours. Count the live ones.</p>
+    <div class="rule">
+      <div><b>B3</b>An empty cell with exactly 3 live neighbours is born.</div>
+      <div><b>S23</b>A live cell with 2 or 3 live neighbours survives.</div>
+      <div><b>ELSE</b>Every other cell is empty in the next generation.</div>
+    </div>
+    <p style="margin-top:1.3rem">The walls and floor of the well are dead, and nothing is born outside it. A falling piece is not alive until it lands. Once it lands, it is just more cells, and the rule decides what it becomes.</p>
+    <p>What the rule does to the pieces is the game. A square sits on the floor for ever. A flat line of four turns into a square. An L or an S on the floor dies out in five or six generations. A T boils for sixty-five and leaves a mess ten cells wide. Pack the pieces tight and most of them die of crowding. Leave room round them and they hold.</p>
+    <p>The title screen offers two other laws, for when you know the first one too well:</p>
+    <div class="rule three">
+      <div><b>CONWAY <i>B3/S23</i></b>The real thing, and the default. Shapes hold, blink, or walk away.</div>
+      <div><b>MAZE <i>B3/S12345</i></b>Born on 3, survive on 1 to 5. Almost nothing dies, and the well grows corridors.</div>
+      <div><b>CITIES <i>B45678/S2345</i></b>Born on 4 or more, survive on 2 to 5. Pieces clump into blocks.</div>
+    </div>
+    <p style="margin-top:1.3rem">These two were picked from eighteen rules tried in the Python version. They play most unlike Conway's and still make a game.</p>
+    <p>The shapes the cartridge knows by name:</p>
+    <div class="names"><span>BLOCK</span><span>BEEHIVE</span><span>LOAF</span><span>BOAT</span><span>TUB</span><span>SHIP</span><span>POND</span><span>BARGE</span><span>LONG BOAT</span><span>SNAKE</span><span>CARRIER</span><span>EATER</span><span>MANGO</span></div>
+    <p style="margin-top:1.3rem">Want the whole universe of Life, with no blocks in the way? <a href="https://b3s23.retroverse.studio">B3/S23</a> is our Game of Life cartridge for the 2600: 7,680 cells, a red against blue duel, and a four-colour war.</p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="container">
+    <h2>HOW TO PLAY</h2>
+    <div class="feat">
+      <div class="f"><b>Score</b><span>Each time a piece lands and the well settles, every live cell in a shape that holds still scores one point.</span></div>
+      <div class="f"><b>Lose</b><span>A live cell in the top row ends the game. Nothing else does, so the only way out is up. The screen turns red when you are four rows from the end.</span></div>
+      <div class="f"><b>Speed</b><span>Every ten pieces the screen flashes, a rising tune plays, the pieces fall faster and, on the clock, Life runs faster. Each of the twelve levels has its own colour, and a bar of ten cells under the next piece fills as the next level comes.</span></div>
+      <div class="f"><b>Pieces</b><span>The seven four-cell pieces, plus two rare ones: three in a row, and the five-cell R that nobody wants.</span></div>
+      <div class="f"><b>Game numbers</b><span>Pick a game from 1 to 999 on the title and the pieces come in the same order every time. Two people can play the same game and compare scores.</span></div>
+      <div class="f"><b>The console</b><span>RESET plays the same game again. SELECT goes back to the title. The colour switch on B/W pauses.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="fits">
+  <div class="container">
+    <h2>HOW IT FITS</h2>
+    <div class="feat">
+      <div class="f"><b>No processor in the cartridge</b><span>32K of program in 2K slices and 2K of memory, in a cartridge format from the 1980s. The console's own 6507 works out every generation.</span></div>
+      <div class="f"><b>A picture of 96 by 80</b><span>One colour at a time, drawn half a picture a frame, so every dot is lit thirty times a second. A cell is a 3 by 3 pattern of dots, which is how holding, changing and falling look different. The colour tells you the level, and the danger.</span></div>
+      <div class="f"><b>Held to a rule book</b><span>A Python version of the game is the rule book. Ten games of 1,200 frames, both modes and all three laws, are compared with it after every frame, and the picture dot for dot about 4,500 times.</span></div>
+      <div class="f"><b>Every frame counted</b><span>Over 17,000 frames of play, all exactly 262 lines. All 41 ways round of the 13 named shapes are set into the well, and the cartridge names every one.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="container">
+    <h2>DOWNLOAD</h2>
+    <div class="dl">
+      <a href="downloads/still-life.bin" download><b>&#9660; Still Life, the ROM</b><span>32K, cartridge type 3E. For Stella, or a Harmony cartridge in a real console. If Stella does not spot the type, choose 3E in its game properties.</span></a>
+      <a href="https://github.com/retroverse-studios/still-life/archive/refs/heads/main.zip"><b>&#9660; The source</b><span>6507 assembly, the tools that check it, the Python version and the documents. MIT licence.</span></a>
+      <a href="https://github.com/retroverse-studios/still-life/tree/main/sims"><b>The Python version</b><span>The rule book, playable in a window. It needs only Python and the Tk that comes with it: <code>python3 sims/play.py</code>.</span></a>
+      <a href="https://b3s23.retroverse.studio"><b>B3/S23</b><span>Our other Life cartridge, for the 2600. Life with no blocks: draw a pattern and watch it run, or fight a duel in red and blue.</span></a>
+    </div>
+  </div>
+</section>
+
+<section id="thanks">
+  <div class="container">
+    <h2>STANDING ON GIANTS</h2>
+    <div class="thanks">
+      <div><b>THE GAME OF LIFE</b>John Horton Conway devised it in 1970, and Martin Gardner brought it to the world in his Mathematical Games column in Scientific American that October. The names of the shapes are the ones Life's fans have used ever since.</div>
+      <div><b>FALLING BLOCKS</b>Alexey Pajitnov made Tetris in 1984, and every falling block game since owes it. Still Life is not Tetris and has no connection with it or with The Tetris Company, which owns that name.</div>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="container">
+    <p>A <a href="https://retroverse.studio">Retroverse Studios</a> project by Michael Borck. The code, the tools that check it and the documents were written with generative AI under his direction.</p>
+    <p>Source code and ROM: MIT licence. Documents and this page: CC BY-NC-SA 4.0. The emulator is Stellerator, from 6502.ts, under its own MIT licence.</p>
+    <p>Tetris is a trademark of The Tetris Company. Atari is a trademark of its owner. Neither has any connection with this project.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+  // The kit's letters, the game's pieces and the named shapes, taken from
+  // the cartridge's own tables (kit/tools/make_font.py, sims/still_life_model.py).
+  // A cell is written as x + 10 * y.
+  var FONT={" ":[0,0,0,0,0],"0":[7,5,5,5,7],"1":[2,6,2,2,7],"2":[7,1,7,4,7],"3":[7,1,3,1,7],"4":[5,5,7,1,1],"5":[7,4,7,1,7],"6":[7,4,7,5,7],"7":[7,1,1,2,2],"8":[7,5,7,5,7],"9":[7,5,7,1,7],"A":[2,5,7,5,5],"B":[6,5,6,5,6],"C":[3,4,4,4,3],"D":[6,5,5,5,6],"E":[7,4,6,4,7],"F":[7,4,6,4,4],"G":[3,4,5,5,3],"H":[5,5,7,5,5],"I":[7,2,2,2,7],"J":[1,1,1,5,2],"K":[5,5,6,5,5],"L":[4,4,4,4,7],"M":[5,7,7,5,5],"N":[6,5,5,5,5],"O":[2,5,5,5,2],"P":[6,5,6,4,4],"Q":[2,5,5,6,3],"R":[6,5,6,5,5],"S":[3,4,2,1,6],"T":[7,2,2,2,2],"U":[5,5,5,5,7],"V":[5,5,5,5,2],"W":[5,5,7,7,5],"X":[5,5,2,5,5],"Y":[5,5,2,2,2],"Z":[7,1,2,4,7],"+":[0,2,7,2,0],":":[0,2,0,2,0]};
+  var PIECES={"O":[[0,10,1,11]],"I":[[0,1,2,3],[0,10,20,30]],"L":[[0,10,20,21],[0,10,1,2],[0,1,11,21],[10,11,2,12]],"J":[[20,1,11,21],[0,10,11,12],[0,10,20,1],[0,1,2,12]],"S":[[10,1,11,2],[0,10,11,21]],"Z":[[0,1,11,12],[10,20,1,11]],"T":[[0,1,11,2],[10,1,11,21],[10,1,11,12],[0,10,20,11]],"3":[[0,1,2],[0,10,20]],"R":[[10,1,11,21,2],[10,1,11,12,22],[20,1,11,21,12],[0,10,11,21,12]]};
+  var TABLE="OOOOIIIILLLLJJJJSSSSZZZZTTTT333R";
+  var SHAPES=[["BLOCK",[0,1,10,11]],["BEEHIVE",[1,2,10,13,21,22]],["LOAF",[1,2,10,13,21,23,32]],["BOAT",[0,1,10,12,21]],["TUB",[1,10,12,21]],["SHIP",[0,1,10,12,21,22]],["POND",[1,2,10,13,20,23,31,32]],["BARGE",[1,10,12,21,23,32]],["LONG BOAT",[0,1,10,12,21,23,32]],["SNAKE",[0,1,3,10,12,13]],["CARRIER",[0,1,10,13,22,23]],["EATER",[0,1,10,12,22,32,33]],["MANGO",[1,2,10,13,21,24,32,33]]];
+
+  var W = 12, H = 18, SW = 96, SH = 80;
+  var canvas = document.getElementById('attract');
+  var ctx = canvas.getContext('2d');
+  var img = ctx.createImageData(SW, SH);
+  var dots = new Uint8Array(SW * SH);
+
+  function K(x, y) { return y * 16 + x; }
+  function KX(k) { return k & 15; }
+  function KY(k) { return k >> 4; }
+  function cellsOf(list) { return list.map(function (c) { return [c % 10, (c / 10) | 0]; }); }
+
+  // ---- the rule
+  function step(s) {
+    var count = new Map(), out = new Set();
+    s.forEach(function (k) {
+      var x = KX(k), y = KY(k);
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        var nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+        var n = K(nx, ny);
+        count.set(n, (count.get(n) || 0) + 1);
+      }
+    });
+    count.forEach(function (n, k) { if (n === 3 || (n === 2 && s.has(k))) out.add(k); });
+    return out;
+  }
+  function groups(s) {                      // cells no more than two apart belong together
+    var seen = new Set(), out = [];
+    s.forEach(function (k) {
+      if (seen.has(k)) return;
+      var g = [], todo = [k]; seen.add(k);
+      while (todo.length) {
+        var c = todo.pop(); g.push(c);
+        for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+          var x = KX(c) + dx, y = KY(c) + dy;
+          if (x < 0 || x >= W || y < 0 || y >= H) continue;
+          var n = K(x, y);
+          if (s.has(n) && !seen.has(n)) { seen.add(n); todo.push(n); }
+        }
+      }
+      out.push(g);
+    });
+    out.sort(function (a, b) {               // top first, then left
+      var ta = Math.min.apply(null, a.map(KY)), tb = Math.min.apply(null, b.map(KY));
+      return ta - tb || Math.min.apply(null, a.map(KX)) - Math.min.apply(null, b.map(KX));
+    });
+    return out;
+  }
+  function holds(g) {
+    var s = new Set(g), n = step(s);
+    if (n.size !== s.size) return false;
+    var same = true;
+    n.forEach(function (k) { if (!s.has(k)) same = false; });
+    return same;
+  }
+  function canonical(pts) {
+    var best = null;
+    var turns = [[1,0,0,1],[-1,0,0,1],[1,0,0,-1],[-1,0,0,-1],[0,1,1,0],[0,-1,1,0],[0,1,-1,0],[0,-1,-1,0]];
+    turns.forEach(function (t) {
+      var p = pts.map(function (q) { return [t[0] * q[0] + t[1] * q[1], t[2] * q[0] + t[3] * q[1]]; });
+      var mx = Math.min.apply(null, p.map(function (q) { return q[0]; }));
+      var my = Math.min.apply(null, p.map(function (q) { return q[1]; }));
+      var key = p.map(function (q) { return (q[0] - mx) + ',' + (q[1] - my); }).sort().join(' ');
+      if (best === null || key < best) best = key;
+    });
+    return best;
+  }
+  var NAMES = {};
+  SHAPES.forEach(function (s) { NAMES[canonical(cellsOf(s[1]))] = s[0]; });
+
+  // ---- a game that plays itself
+  var G;
+  function newGame() {
+    G = { cells: new Set(), holding: new Set(), known: new Set(), score: 0, gain: 0, pieces: 0, gens: 0,
+          name: '', over: 0, settle: 0, fall: 0, life: 0, move: 0, number: 1 + Math.floor(Math.random() * 999),
+          next: pick(), piece: null };
+    spawn();
+  }
+  function pick() { return TABLE[Math.floor(Math.random() * TABLE.length)]; }
+  function shape(p, r) { return cellsOf(PIECES[p][r]); }
+  function fits(cells, p, r, px, py) {
+    return shape(p, r).every(function (c) {
+      var x = c[0] + px, y = c[1] + py;
+      return x >= 0 && x < W && y < H && !cells.has(K(x, y));
+    });
+  }
+  function pieceCells() {
+    if (!G.piece) return [];
+    return shape(G.piece, G.rot).map(function (c) { return K(c[0] + G.px, c[1] + G.py); });
+  }
+  function height(s) {
+    var top = H;
+    s.forEach(function (k) { top = Math.min(top, KY(k)); });
+    return H - top;
+  }
+  function holdingOf(s) {
+    var out = new Set();
+    groups(s).forEach(function (g) { if (holds(g)) g.forEach(function (k) { out.add(k); }); });
+    return out;
+  }
+  function choose() {                       // look one piece ahead, like a careful player
+    var best = -1e9, where = [0, G.px];
+    for (var r = 0; r < PIECES[G.piece].length; r++) {
+      for (var px = -2; px < W; px++) {
+        if (!fits(G.cells, G.piece, r, px, 0)) continue;
+        var py = 0;
+        while (fits(G.cells, G.piece, r, px, py + 1)) py++;
+        var after = new Set(G.cells);
+        shape(G.piece, r).forEach(function (c) { after.add(K(c[0] + px, c[1] + py)); });
+        after = step(after);
+        var hold = holdingOf(after);
+        var score = hold.size - 2 * height(after) - (after.size - hold.size) + Math.random() * 3;
+        if (score > best) { best = score; where = [r, px]; }
+      }
+    }
+    return where;
+  }
+  function spawn() {
+    G.piece = G.next; G.next = pick(); G.rot = 0;
+    var w = Math.max.apply(null, shape(G.piece, 0).map(function (c) { return c[0]; })) + 1;
+    G.px = (W - w) >> 1; G.py = 0; G.fall = 0;
+    if (!fits(G.cells, G.piece, 0, G.px, 0)) { G.piece = null; G.over = 1; return; }
+    G.target = choose();
+  }
+  function lock() {
+    pieceCells().forEach(function (k) { G.cells.add(k); });
+    G.piece = null;
+    G.pieces++;
+    G.settle = 30;
+  }
+  function settled() {
+    G.holding = holdingOf(G.cells);
+    G.gain = G.holding.size;
+    G.score = Math.min(G.score + G.gain, 999999);
+    var gs = groups(G.cells);
+    for (var i = 0; i < gs.length; i++) {
+      var g = gs[i];
+      if (!holds(g) || g.some(function (k) { return G.known.has(k); })) continue;
+      var name = NAMES[canonical(g.map(function (k) { return [KX(k), KY(k)]; }))];
+      if (name) { G.name = name; break; }
+    }
+    G.known = new Set(G.holding);
+    var top = false;
+    G.cells.forEach(function (k) { if (KY(k) === 0) top = true; });
+    if (top) G.over = 1; else spawn();
+  }
+  function generation() {
+    G.cells = step(G.cells);
+    G.gens++;
+    G.holding = holdingOf(G.cells);
+    var top = false;
+    G.cells.forEach(function (k) { if (KY(k) === 0) top = true; });
+    if (top) { G.over = 1; G.piece = null; return; }
+    if (pieceCells().some(function (k) { return G.cells.has(k); })) lock();
+  }
+  function tick() {
+    if (G.over) { if (++G.over > 240) newGame(); return; }
+    if (G.settle) { if (--G.settle === 0) settled(); return; }
+    var level = Math.min(Math.floor(G.pieces / 10), 11);
+    if (++G.life >= Math.max(20, 60 - 4 * level) && G.cells.size) { G.life = 0; generation(); if (!G.piece) return; }
+    if (++G.move >= 7) {                      // turn, then slide, at a player's pace
+      G.move = 0;
+      if (G.rot !== G.target[0]) {
+        var r = (G.rot + 1) % PIECES[G.piece].length;
+        if (fits(G.cells, G.piece, r, G.px, G.py)) G.rot = r; else G.target = [G.rot, G.target[1]];
+      } else if (G.px !== G.target[1]) {
+        var dx = G.px < G.target[1] ? 1 : -1;
+        if (fits(G.cells, G.piece, G.rot, G.px + dx, G.py)) G.px += dx; else G.target = [G.rot, G.px];
+      }
+    }
+    var aligned = G.rot === G.target[0] && G.px === G.target[1];
+    if (++G.fall >= (aligned ? 4 : Math.max(8, 40 - 3 * level))) {
+      G.fall = 0;
+      if (fits(G.cells, G.piece, G.rot, G.px, G.py + 1)) G.py++; else lock();
+    }
+  }
+
+  // ---- drawing, as sims/still_life_screen.py does it
+  var SOLID = [7, 7, 7], RING = [7, 5, 7], CHECK = [5, 2, 5], TO_COME = [0, 2, 0];
+  var LEVELS = [[111,210,111],[101,160,225],[210,164,74],[101,209,174],[181,108,224],[232,232,74],
+                [117,128,240],[158,208,101],[212,108,195],[117,204,235],[183,194,95],[169,128,240]];
+  function dot(x, y) { if (x >= 0 && x < SW && y >= 0 && y < SH) dots[y * SW + x] = 1; }
+  function text(x, y, s) {
+    for (var i = 0; i < s.length; i++) {
+      var g = FONT[s[i]] || FONT[' '];
+      for (var r = 0; r < 5; r++) for (var c = 0; c < 3; c++) if (g[r] & (4 >> c)) dot(x + 4 * i + c, y + r);
+    }
+  }
+  function cell(ox, oy, cx, cy, pat) {
+    for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) if (pat[r] & (4 >> c)) dot(ox + 4 * cx + c, oy + 4 * cy + r);
+  }
+  function pad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
+  function draw() {
+    dots.fill(0);
+    var left = 2, right = 4 + 4 * W, floor = 4 + 4 * H, x, y;
+    for (y = 4; y <= floor; y++) { dot(left, y); dot(right, y); }
+    for (x = left; x <= right; x++) dot(x, floor);
+    for (x = 4; x < right; x += 2) dot(x, 7);
+    G.cells.forEach(function (k) { cell(4, 4, KX(k), KY(k), G.holding.has(k) ? SOLID : RING); });
+    pieceCells().forEach(function (k) { cell(4, 4, KX(k), KY(k), CHECK); });
+    text(56, 2, 'SCORE'); text(56, 8, pad(G.score, 6));
+    text(56, 16, 'NEXT');
+    shape(G.next, 0).forEach(function (c) { cell(76, 16, c[0], c[1], SOLID); });
+    for (var b = 0; b < 10; b++) cell(56, 28, b, 0, b < G.pieces % 10 ? SOLID : TO_COME);
+    text(56, 34, 'GAME  ' + pad(G.number, 4));
+    text(56, 40, 'PIECE ' + pad(G.pieces, 4));
+    text(56, 46, 'GEN   ' + pad(G.gens, 4));
+    text(56, 54, 'CONWAY'); text(56, 60, 'CLOCK');
+    if (G.over) { text(56, 68, 'GAME OVER'); text(56, 74, 'DEMO'); }
+    else { text(56, 68, G.name); if (G.gain && G.settle === 0) text(56, 74, '+' + pad(G.gain, 3)); }
+    // The cartridge's colours: one for each level, white flashes as a landing
+    // raises the level, red near the top, grey at the end.
+    var level = Math.min(Math.floor(G.pieces / 10), 11);
+    var col = LEVELS[level];
+    var raised = G.pieces % 10 === 0 && G.pieces >= 10 && G.pieces <= 110;
+    if (G.over) col = [170, 170, 170];
+    else if (G.settle && raised && (G.settle >> 2 & 1)) col = [236, 236, 236];
+    else G.cells.forEach(function (k) { if (KY(k) < 4) col = [214, 92, 92]; });
+    var d = img.data;
+    for (var i = 0; i < dots.length; i++) {
+      var on = dots[i];
+      d[4 * i] = on ? col[0] : 0; d[4 * i + 1] = on ? col[1] : 0; d[4 * i + 2] = on ? col[2] : 0; d[4 * i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  newGame();
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) {                               // no motion: show a moment from a game
+    for (var f = 0; f < 2400 && !G.over; f++) tick();
+    draw();
+    return;
+  }
+  var visible = true, last = performance.now(), owed = 0;
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }).observe(canvas);
+  }
+  function frame(now) {
+    owed = Math.min(owed + (now - last) * 0.06, 6);   // 60 frames a second, never more than 6 at once
+    last = now;
+    if (visible && !document.hidden) {
+      var moved = false;
+      while (owed >= 1) { owed--; tick(); moved = true; }
+      if (moved) draw();
+    } else owed = 0;
+    requestAnimationFrame(frame);
+  }
+  draw();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
